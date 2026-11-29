@@ -48,15 +48,15 @@ Step 3 prints one `test result` line per test target. The ones that matter are:
 
 ```
 test result: ok. 24 passed; 0 failed; 0 ignored; ...     (tests/document.rs)
-test result: ok. 23 passed; 0 failed; 0 ignored; ...     (tests/hardening.rs)
+test result: ok. 24 passed; 0 failed; 0 ignored; ...     (tests/hardening.rs)
 test result: ok. 22 passed; 0 failed; 0 ignored; ...     (tests/integration.rs)
 test result: ok. 15 passed; 0 failed; 0 ignored; ...     (tests/pbsql.rs)
-test result: ok. 13 passed; 0 failed; 0 ignored; ...     (tests/planner.rs)
+test result: ok. 14 passed; 0 failed; 0 ignored; ...     (tests/planner.rs)
 test result: ok. 37 passed; 0 failed; 0 ignored; ...     (tests/relational.rs)
 test result: ok. 1 passed; 0 failed; 0 ignored; ...      (Doc-tests polydb)
 ```
 
-The library line says `31 passed` (6 unit tests that damage index entries on purpose, 25 PBSQL lexer, parser, normalizer and semantic-check tests) and the binary line `0 passed`.
+The library line says `34 passed` (unit tests for storage, index repair and the PBSQL lexer, parser, normalizer and semantic checks) and the binary line `0 passed`. Every target together: **214 passed, 0 failed** (13 targets).
 
 Step 4 ends with:
 
@@ -144,6 +144,17 @@ bash scripts/driver_checks.sh      # or: make drivers
 
 The script creates `.venv/`, installs the pinned versions in [`tests/requirements-drivers.txt`](tests/requirements-drivers.txt), starts an in-memory server, runs the checks and stops the server. It ends with `all driver checks passed`. Ports 6380, 5433 and 27018 must be free because the test file uses them directly.
 
+## Comparative benchmark (optional)
+
+`bench/compare/` measures polydb against PostgreSQL 16 alone (rows + `jsonb` + a key-value table) and against PostgreSQL 16 + Redis 7 (polyglot persistence) on one order-processing workload: an atomic three-model write, point reads, and a cross-model report. It also kills clients and servers mid-write to test whether each setup stays all-or-nothing. It needs PostgreSQL 16 binaries and `redis-server`.
+
+```sh
+bash bench/compare/run_compare.sh        # latency and throughput, 3 sizes x 5 repetitions
+bash bench/compare/run_crash.sh          # 30 client kills and 30 server kills per system
+```
+
+Results from 29 Nov 2026 are in [`docs/evidence/compare/`](docs/evidence/compare/); `bench/compare/*.py` describe exactly what is timed.
+
 ## Docker
 
 ```sh
@@ -158,11 +169,11 @@ The build compiles polydb, runs the Rust tests and the smoke comparison, and fai
 | Command | What it covers | Count |
 |---|---|---|
 | `cargo test --release --locked` | correct behaviour of all three models, transactions, recovery (`tests/integration.rs`) | 22 |
-| | failure paths: bad arguments, damaged files, port conflicts, garbage and deeply nested input on every port, killing the server (`tests/hardening.rs`) | 23 |
+| | failure paths: bad arguments, damaged files, port conflicts, garbage and deeply nested input on every port, killing the server, declared message lengths that must not allocate up front (`tests/hardening.rs`) | 24 |
 | | SQL engine: constraints, foreign keys, joins, subqueries, indexes (`tests/relational.rs`) and storage unit tests | 37 + 6 |
 | | PBSQL front end: lexer, parser and syntax trees, precedence, normalization, semantic and type checks, invalid input (`src/pbsql/tests.rs`) | 25 |
 | | PBSQL against the real engines: cross-model joins, filters and writes, transactions and conflicts, durability, EXPLAIN [ANALYZE], NULL, identifier and escaping rules (`tests/pbsql.rs`) | 15 |
-| | SQL indexes, planner and `EXPLAIN` (`tests/planner.rs`) | 13 |
+| | SQL indexes, planner, expression hash joins and `EXPLAIN` (`tests/planner.rs`) | 14 |
 | | document model: types, paths, every query/update operator, bulk writes, indexes checked against unindexed results, aggregation, schemas, transactions, restarts and torn logs (`tests/document.rs`) | 24 |
 | | durability across separate processes: all three models, schemas, indexes, kill -9, locking, safe initialisation, `--memory` writes nothing (`tests/persistence.rs`) | 19 |
 | | write-ahead log and crash recovery: LSNs, BEGIN/COMMIT groups, checkpoints, fail-point crash storm (`tests/wal_recovery.rs`) | 17 |
@@ -206,20 +217,20 @@ polydb ships with **no dataset** and downloads none. Every test creates its own 
 - **The working set is cached in memory**; the disk (write-ahead log + snapshot) is the durable copy and is read back at start-up, so data must fit in RAM and start-up time grows with data size. Remaining durability limits are listed in [docs/STORAGE.md](docs/STORAGE.md#remaining-durability-limitations).
 - **No authentication, TLS or replication.** Bind to localhost or a trusted network.
 - **Nesting limits.** A SQL expression may nest 32 levels (parentheses, `NOT`, unary minus, function calls, subqueries) and contain 100 chained operators and nested sub-expressions in total. JSON text may nest 128 levels and a stored document 100. Anything deeper is an error. These limits are what fixed DEFECT-01, where deeply nested input overflowed the stack and stopped the process; see [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
-- **Large-message allocation (open):** the Redis and PostgreSQL listeners accept a declared message length of up to 512 MB and 256 MB and allocate it before reading.
+- **Message size:** every wire listener refuses a message over 64 MiB and grows its buffer only as bytes arrive (the earlier up-front allocation of up to 512 MB was fixed as DEFECT-02; see [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md)).
 - **Log damage:** recovery stops at the first log record that fails its checksum. A torn final record (the normal crash case) is handled correctly; damage in the middle of the log also drops the commits after it.
 - Commits wait for their own `fsync`, so write throughput is bounded by the disk.
 - Document-model indexes serve equality only. SQL indexes serve equality, ranges, IN lists and index joins, but no index-only scans, no ORDER BY by index order and no OR across columns; join reordering is greedy and only for inner joins; planner statistics are refreshed only by `ANALYZE` (see [docs/INDEXING.md](docs/INDEXING.md)).
 - SQL has no date/time types, views, CTEs (`WITH`), window functions, `RETURNING` or `ON ... SET DEFAULT`; these fail with an explicit "not supported" error. Foreign-key `NO ACTION` is checked immediately, like `RESTRICT`. Subqueries nest at most 6 deep.
 - A `DOCUMENT()` or `KV()` source is read in full unless the `WHERE` clause pins `_id`, an indexed field or a key; see [docs/PBSQL.md](docs/PBSQL.md#pushdown).
-- No lock file: do not open the same directory from two processes at once.
+- One process per database directory: a second process is refused by the `LOCK` file.
 - Object keys in documents are stored sorted, not in insertion order.
 
 ## Repository layout
 
 ```
 Cargo.toml, Cargo.lock      package manifest and lock file (no dependencies)
-src/                        the engine (about 11,400 lines)
+src/                        the engine (about 19,500 lines)
   storage.rs keys.rs          ordered map, write-ahead log, snapshot, key layout
   pbsql/                      PBSQL front end: lexer, statement parser, executor
   sql/ doc/ kv.rs             the three data models (sql/ also holds the relational
@@ -231,9 +242,9 @@ src/                        the engine (about 11,400 lines)
 tests/
   integration.rs              22 behaviour tests
   pbsql.rs                    15 PBSQL execution tests across the three engines
-  hardening.rs                23 failure-path tests
+  hardening.rs                24 failure-path tests
   relational.rs               37 SQL engine tests
-  planner.rs                  13 index, planner and EXPLAIN tests
+  planner.rs                  14 index, planner and EXPLAIN tests
   document.rs                 24 document-model tests
   drivers.py                  45 checks through third-party drivers
   requirements-drivers.txt    pinned driver versions

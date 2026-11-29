@@ -1,0 +1,38 @@
+// polydb 0.2.0 architecture with implementation status. Render: dot -Tpng -Gdpi=200 architecture.dot -o architecture.png
+digraph polydb {
+  graph [rankdir=TB, fontname="Inter", fontsize=11, nodesep=0.25, ranksep=0.32, pad=0.15, bgcolor="white"];
+  node  [shape=box, style="rounded,filled", fontname="Inter", fontsize=10, color="#9a9a9a", fillcolor="#ffffff", penwidth=1, margin="0.12,0.06"];
+  edge  [color="#7a7a7a", arrowsize=0.6, penwidth=1];
+
+  subgraph cluster_clients { label="Unmodified clients (external)"; fontname="Inter"; fontsize=9.5; fontcolor="#666666"; labeljust="l"; style="dashed,rounded"; color="#bbbbbb";
+    c1 [label="polydb shell /\nRust library", fillcolor="#f4f4f4"]; c2 [label="redis-cli\nredis-py 8.1", fillcolor="#f4f4f4"];
+    c3 [label="psql 16\npsycopg2 2.9", fillcolor="#f4f4f4"]; c4 [label="pymongo 4.19", fillcolor="#f4f4f4"]; }
+
+  subgraph cluster_listen { label="Listeners: one thread per connection; 64 MiB message cap (server.rs)"; fontname="Inter"; fontsize=9.5; fontcolor="#666666"; labeljust="l"; style="rounded"; color="#cccccc";
+    l1 [label="native :7878\nJSON lines"]; l2 [label="Redis :6380\nRESP2/3, strings"]; l3 [label="PostgreSQL :5433\nv3 simple query", fillcolor="#fff4d6"]; l4 [label="MongoDB :27018\nOP_MSG"]; }
+
+  sess [label="Session (lib.rs): one per connection\nPBSQL front end: lexer, parser, semantic checker (pbsql/)", fillcolor="#e8f1fc"];
+
+  subgraph cluster_models { label="Data models"; fontname="Inter"; fontsize=9.5; fontcolor="#666666"; labeljust="l"; style="rounded"; color="#cccccc";
+    sql [label="Relational (sql/)\nSQL, constraints, FKs,\nplanner, EXPLAIN"]; doc [label="Document (doc/)\nfilters, updates, aggregation,\nequality indexes"]; kv [label="Key-value (kv.rs)\nGET/SET/DEL/INCR,\nno TTL", fillcolor="#fff4d6"]; }
+
+  tx [label="Transactions: write overlay + read set, validated at COMMIT (optimistic, serializable)", fillcolor="#e8f1fc"];
+  st [label="Storage (storage.rs, keys.rs): one ordered in-memory map, prefix per model", fillcolor="#e8f1fc"];
+  subgraph cluster_disk { label="Database directory (durable)"; fontname="Inter"; fontsize=9.5; fontcolor="#666666"; labeljust="l"; style="rounded"; color="#cccccc";
+    wal [label="data.wal\nBEGIN/PUT/COMMIT, CRC-32,\nfdatasync per commit", shape=cylinder]; snap [label="data.snap\ncheckpoint image", shape=cylinder]; lock [label="LOCK\npolydb.format", shape=note]; }
+
+  nauth [label="Not implemented: authentication, TLS,\nreplication, larger-than-memory data", shape=box, style="rounded,dashed", fontcolor="#666666", color="#bbbbbb"];
+
+  c1 -> l1; c2 -> l2; c3 -> l3; c4 -> l4;
+  {l1 l2 l3 l4} -> sess;
+  sess -> {sql doc kv};
+  {sql doc kv} -> tx; tx -> st; st -> {wal snap lock};
+  st -> nauth [style=invis];
+  legend [shape=plaintext, fontsize=8.5, fontcolor="#444444", label=<
+    <TABLE BORDER="0" CELLSPACING="3" CELLPADDING="2">
+    <TR><TD BGCOLOR="#e8f1fc" WIDTH="14"> </TD><TD ALIGN="LEFT">shared by all models: one transaction, one log</TD></TR>
+    <TR><TD BGCOLOR="#ffffff" BORDER="1" WIDTH="14"> </TD><TD ALIGN="LEFT">fully implemented and tested</TD></TR>
+    <TR><TD BGCOLOR="#fff4d6" WIDTH="14"> </TD><TD ALIGN="LEFT">partial: subset of the real protocol or feature set</TD></TR>
+    <TR><TD BGCOLOR="#f4f4f4" WIDTH="14"> </TD><TD ALIGN="LEFT">external, not part of polydb</TD></TR></TABLE>>];
+  nauth -> legend [style=invis];
+}

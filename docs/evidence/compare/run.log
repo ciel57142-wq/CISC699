@@ -1,0 +1,76 @@
+[polydb n=1000] loaded in 0.6s
+  rep 0: W1 1.07 ms  W2 0.16 ms  W3 8.6 ms
+  rep 1: W1 1.10 ms  W2 0.14 ms  W3 10.5 ms
+  rep 2: W1 0.94 ms  W2 0.14 ms  W3 13.2 ms
+  rep 3: W1 1.20 ms  W2 0.18 ms  W3 18.6 ms
+  rep 4: W1 1.22 ms  W2 0.14 ms  W3 16.1 ms
+[polydb-memory n=1000] loaded in 0.5s
+  rep 0: W1 0.59 ms  W2 0.16 ms  W3 8.4 ms
+  rep 1: W1 0.55 ms  W2 0.15 ms  W3 12.2 ms
+  rep 2: W1 0.28 ms  W2 0.17 ms  W3 18.2 ms
+  rep 3: W1 0.46 ms  W2 0.17 ms  W3 15.1 ms
+  rep 4: W1 0.46 ms  W2 0.15 ms  W3 20.3 ms
+NOTICE:  database "bench_1000" does not exist, skipping
+[pg-jsonb n=1000] loaded in 0.3s
+  rep 0: W1 1.06 ms  W2 0.33 ms  W3 5.4 ms
+  rep 1: W1 0.86 ms  W2 0.29 ms  W3 4.2 ms
+  rep 2: W1 1.29 ms  W2 0.36 ms  W3 8.4 ms
+  rep 3: W1 1.12 ms  W2 0.29 ms  W3 6.8 ms
+  rep 4: W1 1.02 ms  W2 0.26 ms  W3 6.4 ms
+[pg+redis n=1000] loaded in 0.3s
+  rep 0: W1 1.97 ms  W2 0.37 ms  W3 9.0 ms
+  rep 1: W1 1.98 ms  W2 0.36 ms  W3 10.3 ms
+  rep 2: W1 2.00 ms  W2 0.37 ms  W3 10.7 ms
+  rep 3: W1 1.65 ms  W2 0.40 ms  W3 12.1 ms
+  rep 4: W1 1.69 ms  W2 0.27 ms  W3 11.0 ms
+[polydb n=10000] loaded in 4.7s
+  rep 0: W1 1.42 ms  W2 0.14 ms  W3 75.8 ms
+  rep 1: W1 1.27 ms  W2 0.14 ms  W3 95.5 ms
+  rep 2: W1 1.24 ms  W2 0.17 ms  W3 84.3 ms
+  rep 3: W1 1.21 ms  W2 0.15 ms  W3 75.5 ms
+  rep 4: W1 1.18 ms  W2 0.16 ms  W3 81.5 ms
+[polydb-memory n=10000] loaded in 4.2s
+  rep 0: W1 0.37 ms  W2 0.15 ms  W3 65.8 ms
+  rep 1: W1 0.54 ms  W2 0.15 ms  W3 70.5 ms
+  rep 2: W1 0.44 ms  W2 0.14 ms  W3 71.2 ms
+  rep 3: W1 0.38 ms  W2 0.14 ms  W3 78.0 ms
+  rep 4: W1 0.34 ms  W2 0.15 ms  W3 87.6 ms
+[pg-jsonb n=10000] loaded in 2.5s
+  rep 0: W1 1.08 ms  W2 0.29 ms  W3 22.4 ms
+  rep 1: W1 0.88 ms  W2 0.25 ms  W3 22.4 ms
+  rep 2: W1 0.74 ms  W2 0.25 ms  W3 23.8 ms
+  rep 3: W1 0.68 ms  W2 0.26 ms  W3 25.4 ms
+  rep 4: W1 0.95 ms  W2 0.28 ms  W3 26.5 ms
+[pg+redis n=10000] loaded in 2.3s
+  rep 0: W1 1.71 ms  W2 0.27 ms  W3 43.5 ms
+  rep 1: W1 1.52 ms  W2 0.31 ms  W3 53.0 ms
+  rep 2: W1 1.86 ms  W2 0.30 ms  W3 46.5 ms
+  rep 3: W1 1.56 ms  W2 0.31 ms  W3 76.2 ms
+  rep 4: W1 1.64 ms  W2 0.35 ms  W3 79.3 ms
+[polydb n=100000] loaded in 49.7s
+  rep 0: W1 1.19 ms  W2 0.16 ms  W3 1002.9 ms
+  rep 1: W1 1.08 ms  W2 0.14 ms  W3 1089.1 ms
+  rep 2: W1 1.13 ms  W2 0.14 ms  W3 1060.6 ms
+  rep 3: W1 1.14 ms  W2 0.17 ms  W3 1067.4 ms
+  rep 4: W1 1.31 ms  W2 0.18 ms  W3 1100.8 ms
+[polydb-memory n=100000] loaded in 45.7s
+  rep 0: W1 0.45 ms  W2 0.16 ms  W3 968.9 ms
+  rep 1: W1 0.25 ms  W2 0.14 ms  W3 1006.8 ms
+  rep 2: W1 0.38 ms  W2 0.18 ms  W3 992.1 ms
+  rep 3: W1 0.50 ms  W2 0.15 ms  W3 1092.3 ms
+  rep 4: W1 0.54 ms  W2 0.15 ms  W3 1112.3 ms
+NOTICE:  database "bench_100000" does not exist, skipping
+[pg-jsonb n=100000] loaded in 25.3s
+  rep 0: W1 1.01 ms  W2 0.35 ms  W3 166.0 ms
+  rep 1: W1 0.97 ms  W2 0.27 ms  W3 172.6 ms
+  rep 2: W1 1.07 ms  W2 0.30 ms  W3 159.2 ms
+  rep 3: W1 1.05 ms  W2 0.40 ms  W3 177.9 ms
+  rep 4: W1 0.72 ms  W2 0.28 ms  W3 165.2 ms
+[pg+redis n=100000] loaded in 21.3s
+  rep 0: W1 1.51 ms  W2 0.30 ms  W3 612.2 ms
+  rep 1: W1 1.69 ms  W2 0.29 ms  W3 607.1 ms
+  rep 2: W1 1.33 ms  W2 0.29 ms  W3 618.6 ms
+  rep 3: W1 1.80 ms  W2 0.29 ms  W3 699.4 ms
+  rep 4: W1 1.96 ms  W2 0.40 ms  W3 699.4 ms
+report answers agree: {1000: {'polydb': True, 'polydb-memory': True, 'pg-jsonb': True, 'pg+redis': True}, 10000: {'polydb': True, 'polydb-memory': True, 'pg-jsonb': True, 'pg+redis': True}, 100000: {'polydb': True, 'polydb-memory': True, 'pg-jsonb': True, 'pg+redis': True}}
+wrote docs/evidence/compare/summary.csv

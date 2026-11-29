@@ -1,0 +1,690 @@
+polydb clean-run log
+started (UTC): 2026-11-29T16:38:14Z
+source package: /home/claude/cisc699
+fresh copy:     /tmp/tmp.ZGAJBUCpjW/polydb
+
+### 0. Fresh copy contains no build output
+$ test ! -e target -a ! -e .venv
+--> ok (0 s)
+
+### 1. Check prerequisites (README: Prerequisites)
+$ bash scripts/check_env.sh
+== required ==
+rustc   1.97.0
+cargo   1.97.0
+== optional: driver check (make drivers) ==
+python3 3.13.18
+== optional: command-line clients ==
+redis-cli: redis-cli 7.0.15
+psql: psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+mongosh: not installed (not needed)
+docker: Docker version 29.9.3, build 5457199
+nc: installed
+== machine ==
+os      Linux 6.18.44-fc-v880 x86_64
+distro  Ubuntu 24.04.5 LTS
+cpus    2
+memory  7.8Gi
+--> ok (0 s)
+
+### 2. Build (README: Quick start, step 2)
+$ cargo build --release --locked
+   Compiling polydb v0.2.0 (/tmp/tmp.ZGAJBUCpjW/polydb)
+    Finished `release` profile [optimized] target(s) in 24.95s
+--> ok (25 s)
+
+### 3. Run the test suite (README: Quick start, step 3)
+$ cargo test --release --locked
+   Compiling polydb v0.2.0 (/tmp/tmp.ZGAJBUCpjW/polydb)
+    Finished `release` profile [optimized] target(s) in 40.21s
+     Running unittests src/lib.rs (target/release/deps/polydb-0b3855de992186fd)
+
+running 34 tests
+test doc::codec::tests::corrupt_bytes_are_errors_not_panics ... ok
+test pbsql::tests::arithmetic_precedence_and_associativity ... ok
+test doc::codec::tests::round_trip_and_lazy_paths ... ok
+test pbsql::tests::cross_model_sources_parse_into_document_and_kv_relations ... ok
+test pbsql::tests::boolean_precedence_or_and_not_comparison ... ok
+test pbsql::tests::dotted_names_reach_into_documents ... ok
+test pbsql::tests::document_commands_parse_into_typed_operations ... ok
+test pbsql::tests::equivalent_spellings_normalize_identically ... ok
+test pbsql::tests::insert_update_create_index_and_alter_table_parse ... ok
+test pbsql::tests::key_value_commands_keep_their_text_exactly ... ok
+test pbsql::tests::lexer_errors_name_the_position ... ok
+test pbsql::tests::lexer_folds_words_and_keeps_quoted_identifiers ... ok
+test pbsql::tests::lexer_reads_strings_numbers_and_operators ... ok
+test pbsql::tests::lexer_skips_both_comment_styles ... ok
+test pbsql::tests::lexer_spans_and_positions_are_exact ... ok
+test pbsql::tests::nesting_and_complexity_limits_still_apply_through_pbsql ... ok
+test pbsql::tests::normalization_produces_one_canonical_spelling ... ok
+test pbsql::tests::predicates_and_nested_expressions_parse_into_the_right_nodes ... ok
+test pbsql::tests::raw_lexer_mode_keeps_key_value_text_literal ... ok
+test pbsql::tests::read_only_classification_follows_the_tree_not_the_first_word ... ok
+test pbsql::tests::semantic_errors_are_reported_before_execution ... ok
+test pbsql::tests::static_types_follow_the_evaluator ... ok
+test pbsql::tests::syntax_errors_say_what_and_where ... ok
+test pbsql::tests::transactions_utilities_and_explain ... ok
+test pbsql::tests::valid_complex_statements_pass_semantic_analysis ... ok
+test sql::tests::check_expressions_survive_a_print_and_parse_round_trip ... ok
+test sql::tests::check_table_finds_rows_that_break_their_schema ... ok
+test sql::tests::key_encoding_helpers ... ok
+test sql::tests::check_table_finds_missing_and_orphaned_index_entries_and_reindex_repairs_them ... ok
+test sql::tests::like_matches_wildcards ... ok
+test sql::tests::schemas_and_indexes_in_the_original_format_still_work ... ok
+test storage::wal_tests::torn_and_corrupt_tails_are_told_apart ... ok
+test storage::wal_tests::wal_before_data_is_enforced ... ok
+test storage::wal_tests::version_1_directory_is_converted_on_first_write_even_across_crashes ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/main.rs (target/release/deps/polydb-d5ee841fcc4cb55a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differential.rs (target/release/deps/differential-58f462c625a50950)
+
+running 1 test
+test random_queries_match_sqlite ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/document.rs (target/release/deps/document-9ee66cd9f28dde57)
+
+running 24 tests
+test bulk_operations_are_atomic ... ok
+test aggregation_pipeline ... ok
+test collection_schema_validation ... ok
+test comparison_and_set_operators ... ok
+test compound_index_rejects_parallel_arrays ... ok
+test concurrent_document_transactions_conflict ... ok
+test crud_count_delete_drop ... ok
+test document_changes_are_transactional ... ok
+test documents_are_type_checked_on_the_way_in ... ok
+test every_json_type_round_trips_exactly ... ok
+test documents_indexes_and_schema_survive_restart ... ok
+test indexes_are_used_and_listed ... ok
+test indexes_from_the_old_metadata_format_still_load ... ok
+test invalid_updates_are_rejected_and_change_nothing ... ok
+test logical_operators ... ok
+test malformed_filters_fail_up_front ... ok
+test missing_null_and_nested_paths ... ok
+test range_queries_on_multikey_fields_stay_correct ... ok
+test uncommitted_and_torn_document_writes_are_discarded_on_restart ... ok
+test unique_indexes ... ok
+test update_counts_replacement_and_upsert ... ok
+test update_operators ... ok
+test validate_detects_damaged_index_entries ... ok
+test indexed_and_unindexed_queries_agree ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/document_storage.rs (target/release/deps/document_storage-2d88fe4ce7bb2d90)
+
+running 6 tests
+test aggregation_pushdown_matches_in_memory_pipeline ... ok
+test legacy_json_documents_still_work ... ok
+test large_and_deeply_nested_documents_round_trip ... ok
+test sorted_limited_queries_agree_with_and_without_indexes ... ok
+test updates_keep_indexes_exact_and_unique ... ok
+test torn_wal_at_every_byte_keeps_documents_and_indexes_consistent ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
+
+     Running tests/hardening.rs (target/release/deps/hardening-b1da4b0b9d687d18)
+
+running 24 tests
+test acknowledged_writes_survive_killing_the_server ... ok
+test cli_client_reports_unreachable_server ... ok
+test cli_database_path_that_is_a_file_is_a_clean_error ... ok
+test cli_errors_do_not_stop_a_piped_script ... ok
+test cli_help_prints_usage_and_exits_zero ... ok
+test cli_rejects_bad_server_options_with_a_message ... ok
+test cli_scripted_run_matches_golden_output ... ok
+test a_client_that_disconnects_mid_transaction_leaves_nothing_behind ... ok
+test corrupt_snapshot_is_refused_rather_than_half_loaded ... ok
+test damage_in_the_middle_of_the_log_is_reported_and_can_be_salvaged ... ok
+test deeply_nested_input_over_the_network_does_not_stop_the_server ... ok
+test disabled_listeners_are_not_opened ... ok
+test division_by_zero_and_integer_overflow_do_not_panic ... ok
+test extremely_nested_json_does_not_crash_the_process ... ok
+test extremely_nested_sql_does_not_crash_the_process ... ok
+test garbage_log_file_opens_as_empty_database ... ok
+test garbage_on_every_port_leaves_the_server_running ... ok
+test invalid_statements_return_typed_errors_and_change_nothing ... ok
+test moderately_nested_input_is_handled ... ok
+test native_protocol_reports_errors_as_json_and_keeps_the_connection ... ok
+test nesting_limits_are_enforced_at_their_documented_values ... ok
+test port_already_in_use_is_a_clean_error ... ok
+test updates_cannot_create_documents_too_deep_to_read_back ... ok
+test declared_message_lengths_do_not_allocate_memory_up_front ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+
+     Running tests/integration.rs (target/release/deps/integration-8be77fb449373a6d)
+
+running 22 tests
+test checkpoint_then_more_writes_then_reopen ... ok
+test conflicting_transaction_is_rejected ... ok
+test data_survives_reopen ... ok
+test doc_index_stays_correct ... ok
+test doc_insert_find_filters ... ok
+test doc_typed_api ... ok
+test doc_update_delete_generated_ids ... ok
+test json_round_trip ... ok
+test kv_commands ... ok
+test models_are_isolated_from_each_other ... ok
+test native_protocol_over_tcp ... ok
+test sql_aggregates_and_grouping ... ok
+test sql_constraints_and_types ... ok
+test sql_joins ... ok
+test sql_primary_key_lookup_and_star ... ok
+test sql_secondary_index_stays_correct ... ok
+test sql_select_filter_order_limit ... ok
+test sql_table_without_primary_key ... ok
+test sql_update_delete ... ok
+test torn_wal_tail_is_discarded ... ok
+test transaction_spans_all_models_and_rolls_back ... ok
+test concurrent_sessions_lose_no_updates ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/pbsql.rs (target/release/deps/pbsql-d558b4e22eb6e5d2)
+
+running 15 tests
+test a_failed_statement_inside_a_transaction_leaves_the_rest_intact ... ok
+test a_select_joins_tables_documents_and_keys ... ok
+test a_transaction_spanning_models_commits_or_rolls_back_as_one ... ok
+test documents_read_by_a_sql_query_are_validated_at_commit ... ok
+test every_statement_kind_runs_through_the_unified_entry_point ... ok
+test explain_never_writes_and_explain_analyze_runs_for_real ... ok
+test explain_shows_each_engine_choosing_its_access_path ... ok
+test filters_subqueries_and_nested_document_paths_cross_models ... ok
+test identifiers_fold_unless_quoted_in_every_model ... ok
+test null_semantics_are_the_same_for_every_model ... ok
+test sql_entry_point_refuses_other_models_and_errors_are_positioned ... ok
+test string_escaping_round_trips_through_every_model ... ok
+test validation_uses_the_live_catalog_and_runs_nothing ... ok
+test writes_from_one_model_into_another_keep_the_target_constraints ... ok
+test cross_model_queries_work_on_a_durable_database_after_reopening ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/persistence.rs (target/release/deps/persistence-cc05aaae180b394c)
+
+running 19 tests
+test a_missing_log_is_an_error_not_an_empty_database ... ok
+test a_missing_snapshot_after_checkpoint_is_an_error ... ok
+test a_newer_format_version_is_refused ... ok
+test an_interrupted_final_commit_is_discarded_and_reported ... ok
+test automatic_checkpoints_keep_data_without_manual_checkpoint ... ok
+test committed_transactions_survive_and_open_ones_do_not ... ok
+test default_launch_is_disk_backed ... ok
+test directories_from_polydb_0_2_0_open_unchanged ... ok
+test documents_survive_process_restart ... ok
+test indexes_survive_process_restart_and_stay_correct ... ok
+test key_value_entries_survive_process_restart ... ok
+test kill_during_a_write_stream_loses_no_acknowledged_write ... ok
+test killed_server_keeps_every_acknowledged_write_of_all_models ... ok
+test memory_mode_creates_no_files ... ok
+test never_initialises_over_a_directory_with_other_files ... ok
+test relational_rows_survive_process_restart ... ok
+test reopening_many_times_preserves_state ... ok
+test schemas_survive_process_restart ... ok
+test a_second_process_cannot_open_a_database_in_use ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+     Running tests/planner.rs (target/release/deps/planner-5ef5605d7b730aab)
+
+running 14 tests
+test analyze_statement_and_statistics_lifecycle ... ok
+test damaged_indexes_are_rebuilt_when_the_database_is_reopened_verified ... ok
+test access_paths_follow_the_predicates_and_the_statistics ... ok
+test estimates_track_the_data_after_analyze ... ok
+test explain_analyze_counts_correlated_subplan_loops ... ok
+test explain_analyze_reports_measured_rows_work_and_time ... ok
+test explain_shows_operators_and_estimates_but_no_measurements ... ok
+test indexed_lookups_return_exactly_what_full_scans_return ... ok
+test indexes_stay_consistent_under_random_modifications ... ok
+test join_order_and_algorithms_follow_the_estimates ... ok
+test predicates_are_pushed_below_joins_only_where_that_is_safe ... ok
+test pushed_conditions_keep_runtime_error_semantics ... ok
+test expression_equi_joins_are_hashed_and_return_what_a_nested_loop_returns ... ok
+test reordered_and_indexed_joins_return_what_the_written_order_returns ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+
+     Running tests/relational.rs (target/release/deps/relational-5f6b5dc4663847ed)
+
+running 37 tests
+test a_cascade_that_hits_a_restrict_undoes_the_whole_statement ... ok
+test alter_column_defaults_nullability_and_types ... ok
+test alter_table_add_drop_and_rename_columns ... ok
+test alter_table_rename_table_keeps_data_indexes_and_references ... ok
+test auto_increment_columns ... ok
+test check_constraints ... ok
+test composite_keys_and_composite_foreign_keys ... ok
+test create_table_with_every_constraint_kind_and_describe_it ... ok
+test a_failed_statement_is_not_written_to_the_log ... ok
+test ddl_and_constraint_failures_inside_transactions ... ok
+test delete_with_conditions_and_subqueries ... ok
+test expressions_casts_and_functions ... ok
+test drop_table_cascade_and_restrict ... ok
+test failed_alter_statements_change_nothing ... ok
+test foreign_key_cascade_and_set_null_actions ... ok
+test foreign_keys_restrict_child_inserts_and_parent_deletes ... ok
+test grouping_having_and_aggregates ... ok
+test index_creation_deletion_and_use ... ok
+test inner_left_right_full_and_cross_joins ... ok
+test insert_from_a_select ... ok
+test invalid_sql_is_rejected_with_typed_errors ... ok
+test invalid_table_definitions_are_rejected ... ok
+test like_handles_long_text_without_exhausting_the_stack ... ok
+test multi_row_insert_is_all_or_nothing ... ok
+test not_null_default_and_type_validation ... ok
+test projection_filtering_sorting_and_paging ... ok
+test indexes_stay_consistent_through_updates_and_deletes ... ok
+test reindex_rebuilds_entries_and_check_table_reports_them ... ok
+test schema_constraints_indexes_and_sequences_survive_restart ... ok
+test randomized_operations_match_a_model ... ok
+test subqueries_scalar_in_exists_and_derived ... ok
+test subquery_and_expression_limits_are_enforced ... ok
+test union_intersect_except ... ok
+test unique_constraints_single_composite_and_nulls ... ok
+test unique_index_enforces_and_tolerates_nulls ... ok
+test updates_are_evaluated_against_the_old_rows ... ok
+test self_referencing_cascade_removes_a_long_chain ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/wal_recovery.rs (target/release/deps/wal_recovery-aa816dcd71a13837)
+
+running 17 tests
+test a_snapshot_older_than_a_logged_checkpoint_is_refused ... ok
+test checkpoint_flushes_the_log_first_and_then_truncates_it ... ok
+test commits_are_logged_as_begin_data_commit_with_lsns_and_txids ... ok
+test corrupted_final_record_keeps_every_earlier_commit ... ok
+test crash_at_every_checkpoint_step_recovers_the_committed_state ... ok
+test crash_before_commit_record_leaves_no_partial_transaction ... ok
+test damaged_unrelated_trailing_record_does_not_discard_committed_data ... ok
+test database_level_crash_keeps_acknowledged_rows_documents_and_keys ... ok
+test durable_commit_survives_a_crash_before_it_was_acknowledged ... ok
+test incomplete_final_record_drops_only_that_transaction ... ok
+test lsn_gaps_and_missing_history_are_reported ... ok
+test mid_log_damage_is_refused_and_salvage_keeps_the_prefix ... ok
+test records_round_trip_and_damage_is_detected ... ok
+test recovery_survives_crashing_during_recovery ... ok
+test reopening_after_recovery_continues_the_log ... ok
+test uncommitted_changes_never_reach_a_checkpoint ... ok
+test acknowledged_commits_survive_a_deterministic_crash_storm ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+   Doc-tests polydb
+
+running 1 test
+test src/lib.rs - (line 15) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+--> ok (49 s)
+
+### 4. Smoke test against golden output (README: Quick start, step 4)
+$ bash scripts/smoke.sh
+    Finished `release` profile [optimized] target(s) in 0.01s
+SMOKE OK: output matches tests/fixtures/smoke.expected (64 lines)
+--> ok (0 s)
+
+### 5. Driver check through redis-py, psycopg2, pymongo (README: Driver check)
+$ bash scripts/driver_checks.sh
+ok   redis ping
+ok   redis get
+ok   redis binary value
+ok   redis missing key
+ok   redis incr
+ok   redis mget
+ok   redis keys glob
+ok   redis exists/del
+ok   redis setnx
+ok   redis unsupported command is a clean error
+ok   redis 8 clients x 200 INCR
+ok   postgres typed rows
+ok   postgres column names
+ok   postgres aggregate
+ok   postgres rowcount
+ok   postgres rollback
+ok   postgres duplicate key raises UniqueViolation
+ok   postgres missing table raises UndefinedTable
+ok   postgres conflicting commit raises SerializationFailure
+ok   postgres stock never oversold
+ok   mongo ping
+ok   mongo insert_one returns ObjectId
+ok   mongo find by ObjectId
+ok   mongo count_documents
+ok   mongo sort/limit
+ok   mongo nested + array filters
+ok   mongo projection
+ok   mongo float round trip
+ok   mongo update_one
+ok   mongo update_many
+ok   mongo upsert
+ok   mongo distinct
+ok   mongo indexed lookup
+ok   mongo duplicate _id raises DuplicateKeyError
+ok   mongo delete_one / delete_many
+ok   mongo list collections
+ok   mongo aggregate $group
+ok   mongo aggregate $project/$limit
+ok   mongo list_indexes
+ok   mongo unique index raises DuplicateKeyError
+ok   mongo compound index lookup
+ok   mongo drop_index
+ok   document written by pymongo, read through postgres
+ok   key written by redis, read through postgres
+ok   one transaction, visible from redis and mongo
+
+all driver checks passed
+--> ok (6 s)
+
+### 6. Same tests in an unoptimised build (larger stack frames; guards the DEFECT-01 fix)
+$ cargo test --locked
+   Compiling polydb v0.2.0 (/tmp/tmp.ZGAJBUCpjW/polydb)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.70s
+     Running unittests src/lib.rs (target/debug/deps/polydb-4becafe97796d448)
+
+running 34 tests
+test doc::codec::tests::corrupt_bytes_are_errors_not_panics ... ok
+test doc::codec::tests::round_trip_and_lazy_paths ... ok
+test pbsql::tests::arithmetic_precedence_and_associativity ... ok
+test pbsql::tests::boolean_precedence_or_and_not_comparison ... ok
+test pbsql::tests::cross_model_sources_parse_into_document_and_kv_relations ... ok
+test pbsql::tests::document_commands_parse_into_typed_operations ... ok
+test pbsql::tests::dotted_names_reach_into_documents ... ok
+test pbsql::tests::equivalent_spellings_normalize_identically ... ok
+test pbsql::tests::insert_update_create_index_and_alter_table_parse ... ok
+test pbsql::tests::key_value_commands_keep_their_text_exactly ... ok
+test pbsql::tests::lexer_errors_name_the_position ... ok
+test pbsql::tests::lexer_folds_words_and_keeps_quoted_identifiers ... ok
+test pbsql::tests::lexer_reads_strings_numbers_and_operators ... ok
+test pbsql::tests::lexer_skips_both_comment_styles ... ok
+test pbsql::tests::lexer_spans_and_positions_are_exact ... ok
+test pbsql::tests::nesting_and_complexity_limits_still_apply_through_pbsql ... ok
+test pbsql::tests::normalization_produces_one_canonical_spelling ... ok
+test pbsql::tests::predicates_and_nested_expressions_parse_into_the_right_nodes ... ok
+test pbsql::tests::raw_lexer_mode_keeps_key_value_text_literal ... ok
+test pbsql::tests::read_only_classification_follows_the_tree_not_the_first_word ... ok
+test pbsql::tests::static_types_follow_the_evaluator ... ok
+test pbsql::tests::syntax_errors_say_what_and_where ... ok
+test pbsql::tests::semantic_errors_are_reported_before_execution ... ok
+test pbsql::tests::transactions_utilities_and_explain ... ok
+test pbsql::tests::valid_complex_statements_pass_semantic_analysis ... ok
+test sql::tests::check_expressions_survive_a_print_and_parse_round_trip ... ok
+test sql::tests::check_table_finds_rows_that_break_their_schema ... ok
+test sql::tests::key_encoding_helpers ... ok
+test sql::tests::like_matches_wildcards ... ok
+test sql::tests::check_table_finds_missing_and_orphaned_index_entries_and_reindex_repairs_them ... ok
+test storage::wal_tests::torn_and_corrupt_tails_are_told_apart ... ok
+test sql::tests::schemas_and_indexes_in_the_original_format_still_work ... ok
+test storage::wal_tests::wal_before_data_is_enforced ... ok
+test storage::wal_tests::version_1_directory_is_converted_on_first_write_even_across_crashes ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running unittests src/main.rs (target/debug/deps/polydb-f05ed84327e2a6e4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/differential.rs (target/debug/deps/differential-9d79f4034f812705)
+
+running 1 test
+test random_queries_match_sqlite ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+
+     Running tests/document.rs (target/debug/deps/document-abee764321a81b59)
+
+running 24 tests
+test bulk_operations_are_atomic ... ok
+test aggregation_pipeline ... ok
+test collection_schema_validation ... ok
+test compound_index_rejects_parallel_arrays ... ok
+test comparison_and_set_operators ... ok
+test concurrent_document_transactions_conflict ... ok
+test crud_count_delete_drop ... ok
+test document_changes_are_transactional ... ok
+test documents_are_type_checked_on_the_way_in ... ok
+test every_json_type_round_trips_exactly ... ok
+test documents_indexes_and_schema_survive_restart ... ok
+test indexes_are_used_and_listed ... ok
+test indexes_from_the_old_metadata_format_still_load ... ok
+test invalid_updates_are_rejected_and_change_nothing ... ok
+test logical_operators ... ok
+test malformed_filters_fail_up_front ... ok
+test missing_null_and_nested_paths ... ok
+test range_queries_on_multikey_fields_stay_correct ... ok
+test uncommitted_and_torn_document_writes_are_discarded_on_restart ... ok
+test unique_indexes ... ok
+test update_counts_replacement_and_upsert ... ok
+test update_operators ... ok
+test validate_detects_damaged_index_entries ... ok
+test indexed_and_unindexed_queries_agree ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/document_storage.rs (target/debug/deps/document_storage-7f1a666bb2328b56)
+
+running 6 tests
+test aggregation_pushdown_matches_in_memory_pipeline ... ok
+test legacy_json_documents_still_work ... ok
+test large_and_deeply_nested_documents_round_trip ... ok
+test torn_wal_at_every_byte_keeps_documents_and_indexes_consistent ... ok
+test updates_keep_indexes_exact_and_unique ... ok
+test sorted_limited_queries_agree_with_and_without_indexes ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.77s
+
+     Running tests/hardening.rs (target/debug/deps/hardening-62d2209533482aa0)
+
+running 24 tests
+test acknowledged_writes_survive_killing_the_server ... ok
+test cli_client_reports_unreachable_server ... ok
+test cli_database_path_that_is_a_file_is_a_clean_error ... ok
+test cli_errors_do_not_stop_a_piped_script ... ok
+test cli_help_prints_usage_and_exits_zero ... ok
+test a_client_that_disconnects_mid_transaction_leaves_nothing_behind ... ok
+test cli_rejects_bad_server_options_with_a_message ... ok
+test corrupt_snapshot_is_refused_rather_than_half_loaded ... ok
+test cli_scripted_run_matches_golden_output ... ok
+test damage_in_the_middle_of_the_log_is_reported_and_can_be_salvaged ... ok
+test deeply_nested_input_over_the_network_does_not_stop_the_server ... ok
+test disabled_listeners_are_not_opened ... ok
+test division_by_zero_and_integer_overflow_do_not_panic ... ok
+test extremely_nested_json_does_not_crash_the_process ... ok
+test declared_message_lengths_do_not_allocate_memory_up_front ... ok
+test garbage_log_file_opens_as_empty_database ... ok
+test garbage_on_every_port_leaves_the_server_running ... ok
+test invalid_statements_return_typed_errors_and_change_nothing ... ok
+test moderately_nested_input_is_handled ... ok
+test native_protocol_reports_errors_as_json_and_keeps_the_connection ... ok
+test extremely_nested_sql_does_not_crash_the_process ... ok
+test port_already_in_use_is_a_clean_error ... ok
+test updates_cannot_create_documents_too_deep_to_read_back ... ok
+test nesting_limits_are_enforced_at_their_documented_values ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+
+     Running tests/integration.rs (target/debug/deps/integration-02548a56ef2ccaac)
+
+running 22 tests
+test checkpoint_then_more_writes_then_reopen ... ok
+test conflicting_transaction_is_rejected ... ok
+test data_survives_reopen ... ok
+test doc_index_stays_correct ... ok
+test doc_insert_find_filters ... ok
+test doc_typed_api ... ok
+test doc_update_delete_generated_ids ... ok
+test json_round_trip ... ok
+test kv_commands ... ok
+test models_are_isolated_from_each_other ... ok
+test native_protocol_over_tcp ... ok
+test sql_aggregates_and_grouping ... ok
+test sql_constraints_and_types ... ok
+test sql_joins ... ok
+test sql_primary_key_lookup_and_star ... ok
+test sql_secondary_index_stays_correct ... ok
+test sql_select_filter_order_limit ... ok
+test sql_table_without_primary_key ... ok
+test sql_update_delete ... ok
+test torn_wal_tail_is_discarded ... ok
+test transaction_spans_all_models_and_rolls_back ... ok
+test concurrent_sessions_lose_no_updates ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/pbsql.rs (target/debug/deps/pbsql-12ee2aa62aed30d3)
+
+running 15 tests
+test a_failed_statement_inside_a_transaction_leaves_the_rest_intact ... ok
+test a_select_joins_tables_documents_and_keys ... ok
+test a_transaction_spanning_models_commits_or_rolls_back_as_one ... ok
+test documents_read_by_a_sql_query_are_validated_at_commit ... ok
+test every_statement_kind_runs_through_the_unified_entry_point ... ok
+test explain_never_writes_and_explain_analyze_runs_for_real ... ok
+test explain_shows_each_engine_choosing_its_access_path ... ok
+test filters_subqueries_and_nested_document_paths_cross_models ... ok
+test cross_model_queries_work_on_a_durable_database_after_reopening ... ok
+test identifiers_fold_unless_quoted_in_every_model ... ok
+test sql_entry_point_refuses_other_models_and_errors_are_positioned ... ok
+test string_escaping_round_trips_through_every_model ... ok
+test null_semantics_are_the_same_for_every_model ... ok
+test writes_from_one_model_into_another_keep_the_target_constraints ... ok
+test validation_uses_the_live_catalog_and_runs_nothing ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/persistence.rs (target/debug/deps/persistence-cbc46a57264ed33d)
+
+running 19 tests
+test a_missing_log_is_an_error_not_an_empty_database ... ok
+test a_missing_snapshot_after_checkpoint_is_an_error ... ok
+test a_newer_format_version_is_refused ... ok
+test an_interrupted_final_commit_is_discarded_and_reported ... ok
+test automatic_checkpoints_keep_data_without_manual_checkpoint ... ok
+test committed_transactions_survive_and_open_ones_do_not ... ok
+test default_launch_is_disk_backed ... ok
+test directories_from_polydb_0_2_0_open_unchanged ... ok
+test documents_survive_process_restart ... ok
+test indexes_survive_process_restart_and_stay_correct ... ok
+test key_value_entries_survive_process_restart ... ok
+test kill_during_a_write_stream_loses_no_acknowledged_write ... ok
+test killed_server_keeps_every_acknowledged_write_of_all_models ... ok
+test memory_mode_creates_no_files ... ok
+test never_initialises_over_a_directory_with_other_files ... ok
+test relational_rows_survive_process_restart ... ok
+test reopening_many_times_preserves_state ... ok
+test schemas_survive_process_restart ... ok
+test a_second_process_cannot_open_a_database_in_use ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+     Running tests/planner.rs (target/debug/deps/planner-dc5a8edb0aa522d1)
+
+running 14 tests
+test analyze_statement_and_statistics_lifecycle ... ok
+test damaged_indexes_are_rebuilt_when_the_database_is_reopened_verified ... ok
+test access_paths_follow_the_predicates_and_the_statistics ... ok
+test estimates_track_the_data_after_analyze ... ok
+test explain_analyze_counts_correlated_subplan_loops ... ok
+test explain_analyze_reports_measured_rows_work_and_time ... ok
+test explain_shows_operators_and_estimates_but_no_measurements ... ok
+test expression_equi_joins_are_hashed_and_return_what_a_nested_loop_returns ... ok
+test indexes_stay_consistent_under_random_modifications ... ok
+test join_order_and_algorithms_follow_the_estimates ... ok
+test indexed_lookups_return_exactly_what_full_scans_return ... ok
+test pushed_conditions_keep_runtime_error_semantics ... ok
+test predicates_are_pushed_below_joins_only_where_that_is_safe ... ok
+test reordered_and_indexed_joins_return_what_the_written_order_returns ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.27s
+
+     Running tests/relational.rs (target/debug/deps/relational-f9ba82ccab3de796)
+
+running 37 tests
+test a_cascade_that_hits_a_restrict_undoes_the_whole_statement ... ok
+test alter_column_defaults_nullability_and_types ... ok
+test alter_table_add_drop_and_rename_columns ... ok
+test a_failed_statement_is_not_written_to_the_log ... ok
+test auto_increment_columns ... ok
+test check_constraints ... ok
+test alter_table_rename_table_keeps_data_indexes_and_references ... ok
+test create_table_with_every_constraint_kind_and_describe_it ... ok
+test composite_keys_and_composite_foreign_keys ... ok
+test ddl_and_constraint_failures_inside_transactions ... ok
+test delete_with_conditions_and_subqueries ... ok
+test expressions_casts_and_functions ... ok
+test drop_table_cascade_and_restrict ... ok
+test failed_alter_statements_change_nothing ... ok
+test foreign_key_cascade_and_set_null_actions ... ok
+test grouping_having_and_aggregates ... ok
+test foreign_keys_restrict_child_inserts_and_parent_deletes ... ok
+test index_creation_deletion_and_use ... ok
+test inner_left_right_full_and_cross_joins ... ok
+test insert_from_a_select ... ok
+test invalid_sql_is_rejected_with_typed_errors ... ok
+test invalid_table_definitions_are_rejected ... ok
+test indexes_stay_consistent_through_updates_and_deletes ... ok
+test multi_row_insert_is_all_or_nothing ... ok
+test not_null_default_and_type_validation ... ok
+test projection_filtering_sorting_and_paging ... ok
+test like_handles_long_text_without_exhausting_the_stack ... ok
+test reindex_rebuilds_entries_and_check_table_reports_them ... ok
+test schema_constraints_indexes_and_sequences_survive_restart ... ok
+test randomized_operations_match_a_model ... ok
+test subqueries_scalar_in_exists_and_derived ... ok
+test subquery_and_expression_limits_are_enforced ... ok
+test union_intersect_except ... ok
+test unique_constraints_single_composite_and_nulls ... ok
+test unique_index_enforces_and_tolerates_nulls ... ok
+test updates_are_evaluated_against_the_old_rows ... ok
+test self_referencing_cascade_removes_a_long_chain ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/wal_recovery.rs (target/debug/deps/wal_recovery-5efa29207c5dedc8)
+
+running 17 tests
+test a_snapshot_older_than_a_logged_checkpoint_is_refused ... ok
+test checkpoint_flushes_the_log_first_and_then_truncates_it ... ok
+test commits_are_logged_as_begin_data_commit_with_lsns_and_txids ... ok
+test corrupted_final_record_keeps_every_earlier_commit ... ok
+test crash_at_every_checkpoint_step_recovers_the_committed_state ... ok
+test crash_before_commit_record_leaves_no_partial_transaction ... ok
+test damaged_unrelated_trailing_record_does_not_discard_committed_data ... ok
+test database_level_crash_keeps_acknowledged_rows_documents_and_keys ... ok
+test durable_commit_survives_a_crash_before_it_was_acknowledged ... ok
+test incomplete_final_record_drops_only_that_transaction ... ok
+test lsn_gaps_and_missing_history_are_reported ... ok
+test mid_log_damage_is_refused_and_salvage_keeps_the_prefix ... ok
+test records_round_trip_and_damage_is_detected ... ok
+test recovery_survives_crashing_during_recovery ... ok
+test reopening_after_recovery_continues_the_log ... ok
+test uncommitted_changes_never_reach_a_checkpoint ... ok
+test acknowledged_commits_survive_a_deterministic_crash_storm ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+   Doc-tests polydb
+
+running 1 test
+test src/lib.rs - (line 15) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+--> ok (37 s)
+
+finished (UTC): 2026-11-29T16:40:11Z
+RESULT: CLEAN RUN PASSED

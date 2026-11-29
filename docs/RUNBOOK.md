@@ -28,10 +28,10 @@ One process, no external services. All four listeners share one in-memory ordere
 source (src/, tests/, Cargo.toml, Cargo.lock)
    |  cargo build --release --locked
    v
-target/release/polydb            one self-contained executable, about 1.5 MB
-   |  cargo test --release --locked      89 Rust tests
+target/release/polydb            one self-contained executable, about 3.1 MB
+   |  cargo test --release --locked      214 Rust tests
    |  scripts/smoke.sh                   golden-output comparison
-   |  scripts/driver_checks.sh           39 third-party driver checks (optional)
+   |  scripts/driver_checks.sh           45 third-party driver checks (optional)
    v
 scripts/clean_run.sh             repeats all of the above in a fresh copy, writes docs/evidence/clean-run-<date>.log
    |

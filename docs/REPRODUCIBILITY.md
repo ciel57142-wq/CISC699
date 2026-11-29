@@ -76,9 +76,13 @@ Problems met while preparing and running the pass, in the order they appeared.
 - **Regression tests** (`tests/hardening.rs`): `extremely_nested_json_does_not_crash_the_process`, `extremely_nested_sql_does_not_crash_the_process` (six shapes, 200,000 levels each), `nesting_limits_are_enforced_at_their_documented_values`, `updates_cannot_create_documents_too_deep_to_read_back`, `deeply_nested_input_over_the_network_does_not_stop_the_server` (native and MongoDB ports).
 - **Size of the change.** 145 lines added and 11 changed in four source files. All 22 original tests and all 39 driver checks still pass.
 
-### Observation: large declared message lengths (open)
+### DEFECT-02: large declared message lengths were allocated up front (fixed 29 Nov 2026)
 
-The Redis listener accepts a declared argument length of up to 512 MB and the PostgreSQL listener a message length of up to 256 MB, and each allocates that much before reading. A few connections could exhaust memory. Found by reading `src/resp.rs` and `src/pgwire.rs`; not exercised by a test because the test would itself need that memory. Suggested fix: lower the limits, or read in chunks.
+The Redis listener accepted a declared argument length of up to 512 MB and the PostgreSQL listener a message length of up to 256 MB, and each allocated that much before reading (CWE-770). **Fix:** `server::read_body`, used by the Redis, PostgreSQL and MongoDB listeners, refuses any length over `server::MAX_MESSAGE_BYTES` (64 MiB) and grows the buffer only as bytes arrive. **Regression test:** `tests/hardening.rs::declared_message_lengths_do_not_allocate_memory_up_front` opens 24 idle connections that each declare ~64 MiB and compares the process's address-space growth with 24 that declare 100 bytes. On the old code the difference was 409 MiB (test fails); on the fixed code it is near zero (test passes).
+
+### DEFECT-03: joins on computed keys were quadratic (fixed 29 Nov 2026)
+
+Found by the comparative benchmark (`bench/compare/`). A join whose ON clause equates an expression on each side, such as `s.key = 'session:' || CAST(c.id AS TEXT)` (the normal way to join a `KV()` source to a table), ran as a nested loop: the benchmark's cross-model report took 46.5 s at 10,000 customers and 183 s at 20,000. **Fix:** the planner now hashes on expression values (`expr_keys` in `src/sql/query.rs`) and still evaluates the full condition on every candidate. **Regression test:** `tests/planner.rs::expression_equi_joins_are_hashed_and_return_what_a_nested_loop_returns` (eight joins compared with their nested-loop result). Same report after the fix: 66 ms and 149 ms, identical answers (`docs/evidence/compare/join-scaling.jsonl`).
 
 ### Observation: damage in the middle of the log (resolved)
 
@@ -88,16 +92,16 @@ Resolved: damage followed by further log data is now refused with a `corrupt dat
 
 | ID | Item | How to close it |
 |---|---|---|
-| O-1 | `Dockerfile` has never been built. The image tag `rust:1.97` is assumed to exist. | `docker build -t polydb:0.2.0 .` on a machine with Docker; fix the tag if needed. |
-| O-2 | `.github/workflows/ci.yml` has never run. | Push to a GitHub repository and check the first run. |
+| O-1 | `Dockerfile` has never been built locally: the sandbox has a Docker daemon but no access to Docker Hub (29 Nov 2026). | The CI `docker` job builds it on GitHub's runners; check that job on the pull request. |
+| O-2 | `.github/workflows/ci.yml` had never run. | Pushed on 29 Nov 2026 with branch `final-evidence`; check the run on the pull request. |
 | O-3 | `tests/drivers.py` ports are fixed. | Read the ports from environment variables with the current values as defaults. |
 | O-4 | Only Linux x86-64 and Rust 1.97.0 were tested. | Run `bash scripts/clean_run.sh` on macOS, on arm64, and with an older toolchain. |
-| O-5 | `cargo fmt` and `cargo clippy` are not clean. | Run `cargo fmt` and `cargo clippy --fix` once, review, then make CI enforce both. |
+| O-5 | `cargo fmt` and `cargo clippy` are not clean (29 Nov 2026: 0 clippy errors, 44 style warnings, all predating this branch; rustfmt would reformat most files). | Run `cargo fmt` and `cargo clippy --fix` once, review, then make CI enforce both. |
 | O-6 | A second person has not followed the README. | Give the zip to a classmate with only the README and note where they stop. |
 | O-7 | Durability under real power loss. | Out of reach without hardware; process kill is tested. |
-| O-9 | The two open observations above (large message lengths, mid-log damage). | Apply the suggested fixes. |
+| O-9 | ~~The two open observations above (large message lengths, mid-log damage).~~ Closed: both fixed (DEFECT-02; mid-log damage is refused, with opt-in salvage). | Done. |
 | O-10 | A document built through the Rust library API deeper than the stack allows is the embedding program's responsibility; the limits protect the parsers and the network ports. | Document for library users, or make the remaining walkers iterative. |
-| O-8 | `LICENSE` has a placeholder copyright holder. | Fill in the name. |
+| O-8 | ~~`LICENSE` had a placeholder copyright holder.~~ Closed: "Jai Behl". | Done. |
 
 ## If this were handed to another graduate student next week
 
