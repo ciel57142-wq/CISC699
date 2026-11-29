@@ -1,6 +1,6 @@
 # Storage and durability
 
-This document describes how polydb keeps data on disk, what it guarantees, how it was audited, and what it still does not guarantee. The code is `src/storage.rs`; the tests are `tests/persistence.rs` (separate-process restart tests), `tests/wal_recovery.rs` (fail-point crash tests), `tests/recovery.rs`, `tests/integration.rs`, `tests/hardening.rs` and the unit tests in `src/storage.rs`.
+This document describes how polydb keeps data on disk, what it guarantees, how it was audited, and what it still does not guarantee. The code is `src/storage.rs`; the tests are `tests/persistence.rs` (separate-process restart tests), `tests/wal_recovery.rs` (fail-point crash tests), `tests/integration.rs`, `tests/hardening.rs` and the unit tests in `src/storage.rs`.
 
 ## Summary
 
@@ -147,7 +147,7 @@ Components holding authoritative state only in RAM after this change: none for c
 
 `tests/wal_recovery.rs` drives the fail points. It checks record encoding (every truncation and single-bit flip is caught), the BEGIN/data/COMMIT layout with LSNs and transaction ids, and torn, corrupted and unrelated damaged trailing records (earlier commits kept). It also checks that mid-log damage is refused and salvageable, that LSN gaps and missing history are reported, and crashes before, during and after the commit record. Then a crash at every checkpoint step, uncommitted data never reaching a snapshot, stale-snapshot detection, crashes during recovery itself (the `ABORT` is logged once), LSN and transaction id continuity across reopens, and an 80-round deterministic crash storm compared against a model of acknowledged commits. Unit tests in `src/storage.rs` convert a version 1 directory while crashing at every checkpoint step, check the WAL-before-data guard, and check torn-versus-corrupt classification.
 
-`tests/recovery.rs` and `tests/hardening.rs` additionally cover interrupted checkpoints, mid-log damage being refused (and salvageable on request), a damaged snapshot being refused, and the lock being released when a killed server dies.
+`tests/persistence.rs` and `tests/hardening.rs` additionally cover interrupted checkpoints, mid-log damage being refused (and salvageable on request), a damaged snapshot being refused, and the lock being released when a killed server dies.
 
 ## Remaining durability limitations
 

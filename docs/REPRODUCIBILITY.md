@@ -1,6 +1,6 @@
 # Reproducibility record
 
-What was run, in what environment, what went wrong along the way, and what is still unverified. The raw log is [`evidence/clean-run-2026-11-11.log`](evidence/clean-run-2026-11-11.log).
+What was run, in what environment, what went wrong along the way, and what is still unverified. The raw logs are [`evidence/clean-run-2026-11-11.log`](evidence/clean-run-2026-11-11.log) (Hard Stop 5) and [`evidence/clean-run-2026-11-29.log`](evidence/clean-run-2026-11-29.log) (Week 13 rehearsal).
 
 ## Method
 
@@ -34,6 +34,27 @@ Run of 2026-11-11 on Ubuntu 24.04.5, x86-64, 2 cores, 7.8 GB, Rust 1.97.0, Pytho
 Step 6 repeats the tests without optimisation because stack frames are several times larger there, which makes it the stricter check of the nesting limits.
 
 Durations are from the log of the final run and vary by a few seconds between runs.
+
+## Week 13 re-run (2026-11-29)
+
+Repeated for the final-package rehearsal on the merged `main` (commit `a9d8d09`) plus the fixes on branch `week13-rehearsal`. Same machine profile as above: Ubuntu 24.04.5, x86-64, 2 cores, 7.8 GB, Rust 1.97.0, Python 3.13.18.
+
+| Step | Result | Time |
+|---|---|---|
+| `bash scripts/clean_run.sh` (fresh copy: build, tests, smoke, drivers, unoptimised tests) | `RESULT: CLEAN RUN PASSED` | about 2 min |
+| Rust tests | 212 passed, 0 failed, 0 ignored, across 13 targets | about 50 s, mostly compiling |
+| Smoke test | identical to `smoke.expected` (64 lines) | under 1 s |
+| Driver check | 45 of 45 | 5 s |
+| `cargo bench --no-run`, `cargo run --example explain_demo` | build and run | under 1 s after build |
+| Live-demo commands from `WALKTHROUGH.md` (shell, transaction rollback, nesting-limit error, `serve.sh`, Redis write read back through PostgreSQL, restart keeps data) | all as scripted | |
+| GitHub Actions | last 8 runs green, latest on `main` 2026-11-23 | about 1 min each |
+| Docker image | not built: Docker Hub blocked by the network. Build steps replayed on the copied files instead | |
+
+**Defect found and fixed: the Dockerfile could not build.** It copied `src/` and `tests/` but not `benches/`, while `Cargo.toml` declares a `[[bench]]` target, so `cargo build` stopped at manifest parsing (`can't find perf bench at benches/perf.rs`). Introduced when the benchmark was added after Hard Stop 5. Fixed by copying `benches/` and `examples/`; the build, test and smoke steps then pass on exactly the copied files.
+
+**Documentation drift fixed.** Test counts (README, Makefile, walkthrough), line count (about 19,300, not 11,400 or 5,600), a reference to a nonexistent `tests/recovery.rs`, the claim that CI had never run, the LICENSE placeholder item, and a README limit ("no lock file") that the `LOCK` file had made false. The full list is in [REHEARSAL.md](REHEARSAL.md#6-issues-found-and-fixed).
+
+File names in the DEFECT-01 record below (`src/sql.rs`, `src/doc.rs`) are as they were on 2026-11-11; that code now lives under `src/sql/` and `src/doc/`.
 
 ## Friction points and fixes
 
@@ -88,8 +109,8 @@ Resolved: damage followed by further log data is now refused with a `corrupt dat
 
 | ID | Item | How to close it |
 |---|---|---|
-| O-1 | `Dockerfile` has never been built. The image tag `rust:1.97` is assumed to exist. | `docker build -t polydb:0.2.0 .` on a machine with Docker; fix the tag if needed. |
-| O-2 | `.github/workflows/ci.yml` has never run. | Push to a GitHub repository and check the first run. |
+| O-1 | The image has never been built end to end; `rust:1.97` could not be pulled in either verification environment. Week 13: the build steps were replayed on the copied files, which found and fixed a missing `COPY benches` (see below). | `docker build -t polydb:0.2.0 .` on a machine with Docker Hub access. |
+| O-2 | **Closed 2026-11-22.** The workflow runs on every push; the last 8 runs on `main` and feature branches passed (about 1 minute each). | |
 | O-3 | `tests/drivers.py` ports are fixed. | Read the ports from environment variables with the current values as defaults. |
 | O-4 | Only Linux x86-64 and Rust 1.97.0 were tested. | Run `bash scripts/clean_run.sh` on macOS, on arm64, and with an older toolchain. |
 | O-5 | `cargo fmt` and `cargo clippy` are not clean. | Run `cargo fmt` and `cargo clippy --fix` once, review, then make CI enforce both. |
@@ -97,7 +118,7 @@ Resolved: damage followed by further log data is now refused with a `corrupt dat
 | O-7 | Durability under real power loss. | Out of reach without hardware; process kill is tested. |
 | O-9 | The two open observations above (large message lengths, mid-log damage). | Apply the suggested fixes. |
 | O-10 | A document built through the Rust library API deeper than the stack allows is the embedding program's responsibility; the limits protect the parsers and the network ports. | Document for library users, or make the remaining walkers iterative. |
-| O-8 | `LICENSE` has a placeholder copyright holder. | Fill in the name. |
+| O-8 | **Closed.** `LICENSE` names Jai Behl. | |
 
 ## If this were handed to another graduate student next week
 

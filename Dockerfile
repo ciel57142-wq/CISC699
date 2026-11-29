@@ -13,6 +13,10 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 COPY tests ./tests
+# Cargo.toml declares a [[bench]] target, so cargo refuses to parse the
+# manifest unless benches/ is present; examples/ is built by `cargo test`.
+COPY benches ./benches
+COPY examples ./examples
 
 # Build, then prove the image works before it is tagged: the Rust tests and
 # the golden-output smoke run both execute at build time.

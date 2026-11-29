@@ -47,16 +47,20 @@ bash scripts/smoke.sh              # 4. scripted session compared with stored ou
 Step 3 prints one `test result` line per test target. The ones that matter are:
 
 ```
+test result: ok. 1 passed; 0 failed; 0 ignored; ...      (tests/differential.rs)
 test result: ok. 24 passed; 0 failed; 0 ignored; ...     (tests/document.rs)
+test result: ok. 6 passed; 0 failed; 0 ignored; ...      (tests/document_storage.rs)
 test result: ok. 23 passed; 0 failed; 0 ignored; ...     (tests/hardening.rs)
 test result: ok. 22 passed; 0 failed; 0 ignored; ...     (tests/integration.rs)
 test result: ok. 15 passed; 0 failed; 0 ignored; ...     (tests/pbsql.rs)
+test result: ok. 19 passed; 0 failed; 0 ignored; ...     (tests/persistence.rs)
 test result: ok. 13 passed; 0 failed; 0 ignored; ...     (tests/planner.rs)
 test result: ok. 37 passed; 0 failed; 0 ignored; ...     (tests/relational.rs)
+test result: ok. 17 passed; 0 failed; 0 ignored; ...     (tests/wal_recovery.rs)
 test result: ok. 1 passed; 0 failed; 0 ignored; ...      (Doc-tests polydb)
 ```
 
-The library line says `31 passed` (6 unit tests that damage index entries on purpose, 25 PBSQL lexer, parser, normalizer and semantic-check tests) and the binary line `0 passed`.
+The library line says `34 passed` (23 PBSQL lexer, parser, normalizer and semantic-check tests, 6 SQL catalog and index-repair tests, 3 storage and 2 document-codec tests) and the binary line `0 passed`. In total 212 tests pass; the whole step takes about a minute on two cores, most of it compiling.
 
 Step 4 ends with:
 
@@ -151,7 +155,7 @@ docker build -t polydb:0.2.0 .
 docker run --rm -p 7878:7878 -p 6380:6380 -p 5433:5433 -p 27018:27018 -v polydb-data:/data polydb:0.2.0
 ```
 
-The build compiles polydb, runs the Rust tests and the smoke comparison, and fails if any of them fail. **The Dockerfile has not been built yet**: the environment used for the reproducibility pass had no Docker daemon. Treat it as untested until someone runs the two commands above; see [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
+The build compiles polydb, runs the Rust tests and the smoke comparison, and fails if any of them fail. **The image itself has not been built end to end**: the verification environments could not pull `rust:1.97` from Docker Hub. The Week 13 rehearsal replayed every build step on exactly the files the Dockerfile copies, which found and fixed a missing `COPY benches` line that would have failed the build; see [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md#week-13-re-run-2026-11-29). Do not use Docker for a live demo until the two commands above have been run once on the demo machine.
 
 ## Tests
 
@@ -159,11 +163,12 @@ The build compiles polydb, runs the Rust tests and the smoke comparison, and fai
 |---|---|---|
 | `cargo test --release --locked` | correct behaviour of all three models, transactions, recovery (`tests/integration.rs`) | 22 |
 | | failure paths: bad arguments, damaged files, port conflicts, garbage and deeply nested input on every port, killing the server (`tests/hardening.rs`) | 23 |
-| | SQL engine: constraints, foreign keys, joins, subqueries, indexes (`tests/relational.rs`) and storage unit tests | 37 + 6 |
-| | PBSQL front end: lexer, parser and syntax trees, precedence, normalization, semantic and type checks, invalid input (`src/pbsql/tests.rs`) | 25 |
+| | SQL engine: constraints, foreign keys, joins, subqueries, indexes (`tests/relational.rs`) | 37 |
+| | library unit tests: PBSQL front end (lexer, parser, precedence, normalization, semantic and type checks, invalid input; `src/pbsql/tests.rs`, 23), SQL catalog and index repair (`src/sql/tests.rs`, 6), storage (3), document codec (2) | 34 |
 | | PBSQL against the real engines: cross-model joins, filters and writes, transactions and conflicts, durability, EXPLAIN [ANALYZE], NULL, identifier and escaping rules (`tests/pbsql.rs`) | 15 |
 | | SQL indexes, planner and `EXPLAIN` (`tests/planner.rs`) | 13 |
 | | document model: types, paths, every query/update operator, bulk writes, indexes checked against unindexed results, aggregation, schemas, transactions, restarts and torn logs (`tests/document.rs`) | 24 |
+| | document storage and pushdown: index entries diffed on update, storage layout (`tests/document_storage.rs`) | 6 |
 | | durability across separate processes: all three models, schemas, indexes, kill -9, locking, safe initialisation, `--memory` writes nothing (`tests/persistence.rs`) | 19 |
 | | write-ahead log and crash recovery: LSNs, BEGIN/COMMIT groups, checkpoints, fail-point crash storm (`tests/wal_recovery.rs`) | 17 |
 | | randomised differential check of the SQL engine against a reference model (`tests/differential.rs`) | 1 |
@@ -212,14 +217,13 @@ polydb ships with **no dataset** and downloads none. Every test creates its own 
 - Document-model indexes serve equality only. SQL indexes serve equality, ranges, IN lists and index joins, but no index-only scans, no ORDER BY by index order and no OR across columns; join reordering is greedy and only for inner joins; planner statistics are refreshed only by `ANALYZE` (see [docs/INDEXING.md](docs/INDEXING.md)).
 - SQL has no date/time types, views, CTEs (`WITH`), window functions, `RETURNING` or `ON ... SET DEFAULT`; these fail with an explicit "not supported" error. Foreign-key `NO ACTION` is checked immediately, like `RESTRICT`. Subqueries nest at most 6 deep.
 - A `DOCUMENT()` or `KV()` source is read in full unless the `WHERE` clause pins `_id`, an indexed field or a key; see [docs/PBSQL.md](docs/PBSQL.md#pushdown).
-- No lock file: do not open the same directory from two processes at once.
 - Object keys in documents are stored sorted, not in insertion order.
 
 ## Repository layout
 
 ```
 Cargo.toml, Cargo.lock      package manifest and lock file (no dependencies)
-src/                        the engine (about 11,400 lines)
+src/                        the engine (about 19,300 lines)
   storage.rs keys.rs          ordered map, write-ahead log, snapshot, key layout
   pbsql/                      PBSQL front end: lexer, statement parser, executor
   sql/ doc/ kv.rs             the three data models (sql/ also holds the relational
@@ -235,9 +239,14 @@ tests/
   relational.rs               37 SQL engine tests
   planner.rs                  13 index, planner and EXPLAIN tests
   document.rs                 24 document-model tests
+  document_storage.rs         6 document storage and pushdown tests
+  persistence.rs              19 cross-process durability tests
+  wal_recovery.rs             17 write-ahead-log and crash-recovery tests
+  differential.rs             randomised check against a reference model
   drivers.py                  45 checks through third-party drivers
   requirements-drivers.txt    pinned driver versions
   fixtures/                   smoke script and its expected output
+benches/, examples/         performance benchmark and runnable demos (explain_demo, planner_bench, doc_bench, ...)
 scripts/                    check_env, smoke, driver_checks, serve, clean_run
 config/polydb.env.example   server configuration template
 Dockerfile, Makefile        container spec and task shortcuts
@@ -251,8 +260,13 @@ docs/
   EVIDENCE.md                 file manifest with checksums
   REFERENCE.md                command syntax, library API, protocol subsets
   INDEXING.md                 index audit, planner design, EXPLAIN, benchmarks
+  STORAGE.md                  disk format, durability guarantees, storage audit
+  PBSQL.md                    the unified query language reference
   WALKTHROUGH.md              script for the recorded walkthrough
-  evidence/                   clean-run logs
+  REHEARSAL.md                Week 13 rehearsal record, package checklist, contingency plan
+  AI_USAGE_LOG.md             AI assistance disclosure for the repository
+  evidence/                   clean-run logs, benchmark snapshots, checksum manifest
+CISC699_HardStop*.docx      course hard-stop packages (proposal, design review)
 ```
 
 ## License
