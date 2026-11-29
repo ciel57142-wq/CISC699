@@ -25,7 +25,7 @@ fn parse_len(b: &[u8]) -> io::Result<usize> {
     std::str::from_utf8(b)
         .ok()
         .and_then(|s| s.parse::<usize>().ok())
-        .filter(|n| *n <= 512 << 20)
+        .filter(|n| *n <= crate::server::MAX_MESSAGE_BYTES)
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "bad RESP length"))
 }
 
@@ -46,8 +46,7 @@ fn read_command(r: &mut impl BufRead) -> io::Result<Option<Vec<Vec<u8>>>> {
         if h.first() != Some(&b'$') {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "expected bulk string"));
         }
-        let mut buf = vec![0u8; parse_len(&h[1..])? + 2];
-        r.read_exact(&mut buf)?;
+        let mut buf = crate::server::read_body(r, parse_len(&h[1..])? + 2)?;
         buf.truncate(buf.len() - 2);
         args.push(buf);
     }
