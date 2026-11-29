@@ -1,8 +1,8 @@
 // Commit path and crash recovery. Render: dot -Tpng -Gdpi=200 commit-recovery.dot -o commit-recovery.png
 digraph flow {
-  graph [rankdir=LR, fontname="Inter", fontsize=11, nodesep=0.22, ranksep=0.28, pad=0.15];
-  node  [shape=box, style="rounded,filled", fillcolor="white", color="#9a9a9a", fontname="Inter", fontsize=9.5, margin="0.1,0.05"];
-  edge  [color="#7a7a7a", fontname="Inter", fontsize=8.5, fontcolor="#555555", arrowsize=0.6];
+  graph [rankdir=TB, fontname="Inter", fontsize=11, nodesep=0.22, ranksep=0.28, pad=0.15];
+  node  [shape=box, style="rounded,filled", fillcolor="white", color="#9a9a9a", fontname="Inter", fontsize=12, margin="0.1,0.05"];
+  edge  [color="#7a7a7a", fontname="Inter", fontsize=10.5, fontcolor="#555555", arrowsize=0.6];
 
   subgraph cluster_c { label="Commit (one transaction, any mix of models)"; fontsize=10; style=rounded; color="#cccccc";
     b [label="BEGIN\nreads join read set,\nwrites go to overlay"]; v [label="COMMIT:\nvalidate read set against\ncommits since BEGIN"];
@@ -15,5 +15,4 @@ digraph flow {
     r [label="redo groups with\nintact COMMIT(n)"]; t [label="truncate torn tail;\nlog ABORT for groups\nwithout COMMIT"]; ok [label="ready", fillcolor="#e6f6f1"];
     bad [label="corrupt: refuse to open\n(opt-in salvage keeps\nintact prefix)", fillcolor="#fdeceb"];
     o -> s -> sc; sc -> r [label="clean / torn"]; sc -> bad [label="damage followed\nby valid records"]; r -> t -> ok; }
-  note [shape=plaintext, fontsize=8.5, fontcolor="#555555", label="A crash (SIGKILL) at any point of the commit path\nleaves a log that the recovery path (Open after a crash) recovers:\nacknowledged commits are kept, the rest discarded."]; ack -> note [style=invis];
 }

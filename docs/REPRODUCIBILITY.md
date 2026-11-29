@@ -96,8 +96,8 @@ Resolved: damage followed by further log data is now refused with a `corrupt dat
 
 | ID | Item | How to close it |
 |---|---|---|
-| O-1 | `Dockerfile` has never been built locally: the sandbox has a Docker daemon but no access to Docker Hub (29 Nov 2026). | The CI `docker` job builds it on GitHub's runners; check that job on the pull request. |
-| O-2 | `.github/workflows/ci.yml` had never run. | Pushed on 29 Nov 2026 with branch `final-evidence`; check the run on the pull request. |
+| O-1 | ~~`Dockerfile` had never been built.~~ Closed 29 Nov 2026: built by the CI `docker` job (run 46286335393) after fixing DEFECT-04; 214 tests and the smoke check pass inside the image, which then answers on the native and Redis ports. | Done. |
+| O-2 | ~~`.github/workflows/ci.yml` had never run.~~ Closed 29 Nov 2026: first runs on GitHub Actions for pull request #5; test and docker jobs pass. | Done. |
 | O-3 | `tests/drivers.py` ports are fixed. | Read the ports from environment variables with the current values as defaults. |
 | O-4 | Only Linux x86-64 and Rust 1.97.0 were tested. | Run `bash scripts/clean_run.sh` on macOS, on arm64, and with an older toolchain. |
 | O-5 | `cargo fmt` and `cargo clippy` are not clean (29 Nov 2026: 0 clippy errors, 44 style warnings, all predating this branch; rustfmt would reformat most files). | Run `cargo fmt` and `cargo clippy --fix` once, review, then make CI enforce both. |

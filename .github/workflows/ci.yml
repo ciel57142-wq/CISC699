@@ -1,6 +1,6 @@
 # Smoke-test workflow: the same steps as the README quick start.
 # The docker job builds the image, which also runs the tests and smoke check
-# inside it; the Docker image could not be built in the sandbox (no registry access).
+# inside it. First green run: 29 Nov 2026 (pull request #5).
 name: ci
 on:
   push:
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image (runs tests and smoke check inside)
         run: docker build -t polydb:0.2.0 .
-      - name: Start the image and answer one command on each protocol port
+      - name: Start the image and answer on the native and Redis ports
         run: |
           docker run -d --name polydb -p 7878:7878 -p 6380:6380 -p 5433:5433 -p 27018:27018 polydb:0.2.0
           for i in $(seq 1 30); do printf 'SET ci ok\n' | nc -w 2 127.0.0.1 7878 && break; sleep 1; done
