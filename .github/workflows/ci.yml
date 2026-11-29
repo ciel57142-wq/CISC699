@@ -1,6 +1,6 @@
 # Smoke-test workflow: the same steps as the README quick start.
-# Not yet executed on a hosted runner (the package has no remote repository);
-# see docs/REPRODUCIBILITY.md, "What was not verified".
+# Runs on every push to github.com/ciel57142-wq/CISC699; green on main since
+# 2026-11-22 (see docs/REPRODUCIBILITY.md, "Week 13 re-run").
 name: ci
 on:
   push:
