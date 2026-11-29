@@ -80,6 +80,10 @@ Problems met while preparing and running the pass, in the order they appeared.
 
 The Redis listener accepted a declared argument length of up to 512 MB and the PostgreSQL listener a message length of up to 256 MB, and each allocated that much before reading (CWE-770). **Fix:** `server::read_body`, used by the Redis, PostgreSQL and MongoDB listeners, refuses any length over `server::MAX_MESSAGE_BYTES` (64 MiB) and grows the buffer only as bytes arrive. **Regression test:** `tests/hardening.rs::declared_message_lengths_do_not_allocate_memory_up_front` opens 24 idle connections that each declare ~64 MiB and compares the process's address-space growth with 24 that declare 100 bytes. On the old code the difference was 409 MiB (test fails); on the fixed code it is near zero (test passes).
 
+### DEFECT-04: the Dockerfile could not build (fixed 29 Nov 2026)
+
+Found by the first CI run of the `docker` job: the image copied only `src/` and `tests/`, but `Cargo.toml` declares `benches/perf.rs` and `cargo test` builds `examples/`, so the manifest failed to parse. **Fix:** copy both directories. **Retest:** the CI `docker` job on pull request #5.
+
 ### DEFECT-03: joins on computed keys were quadratic (fixed 29 Nov 2026)
 
 Found by the comparative benchmark (`bench/compare/`). A join whose ON clause equates an expression on each side, such as `s.key = 'session:' || CAST(c.id AS TEXT)` (the normal way to join a `KV()` source to a table), ran as a nested loop: the benchmark's cross-model report took 46.5 s at 10,000 customers and 183 s at 20,000. **Fix:** the planner now hashes on expression values (`expr_keys` in `src/sql/query.rs`) and still evaluates the full condition on every candidate. **Regression test:** `tests/planner.rs::expression_equi_joins_are_hashed_and_return_what_a_nested_loop_returns` (eight joins compared with their nested-loop result). Same report after the fix: 66 ms and 149 ms, identical answers (`docs/evidence/compare/join-scaling.jsonl`).
