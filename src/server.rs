@@ -19,6 +19,32 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::thread;
 
+/// Largest message body any wire-protocol listener accepts (64 MiB).
+///
+/// Larger declared lengths are refused before anything is allocated.
+pub const MAX_MESSAGE_BYTES: usize = 64 << 20;
+
+/// Size of the first allocation for a message body. The buffer then grows only
+/// as bytes actually arrive, so a client that declares a large length and sends
+/// nothing costs this much, not the declared length (CWE-770).
+const INITIAL_BODY_CAPACITY: usize = 64 << 10;
+
+/// Reads exactly `len` bytes of a message body whose length the client declared.
+///
+/// Fails with `InvalidData` if `len` exceeds [`MAX_MESSAGE_BYTES`] and with
+/// `UnexpectedEof` if the stream ends first.
+pub fn read_body(r: &mut impl Read, len: usize) -> std::io::Result<Vec<u8>> {
+    if len > MAX_MESSAGE_BYTES {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "message exceeds the 64 MiB limit"));
+    }
+    let mut buf = Vec::with_capacity(len.min(INITIAL_BODY_CAPACITY));
+    r.take(len as u64).read_to_end(&mut buf)?;
+    if buf.len() != len {
+        return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "connection closed mid-message"));
+    }
+    Ok(buf)
+}
+
 #[derive(Debug, Clone)]
 pub struct Config {
     pub host: String,

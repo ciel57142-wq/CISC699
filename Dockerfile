@@ -13,6 +13,10 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 COPY tests ./tests
+# Cargo.toml declares benches/perf.rs, and cargo test also builds examples/:
+# both must be present or the manifest does not parse (found by the first CI build).
+COPY benches ./benches
+COPY examples ./examples
 
 # Build, then prove the image works before it is tagged: the Rust tests and
 # the golden-output smoke run both execute at build time.

@@ -1,0 +1,18 @@
+{"binary": "before", "customers": 500, "orders": 1000, "runs": 5, "median_ms": 165.71001199986313, "min_ms": 138.41480800010686, "max_ms": 199.8842450000211}
+{"binary": "after", "customers": 500, "orders": 1000, "runs": 5, "median_ms": 4.2846030000873725, "min_ms": 3.3793140000852873, "max_ms": 4.904343000134759}
+{"customers": 500, "answers_identical": true}
+{"binary": "before", "customers": 1000, "orders": 2000, "runs": 5, "median_ms": 601.2357600000087, "min_ms": 434.00823500019214, "max_ms": 632.0445540000037}
+{"binary": "after", "customers": 1000, "orders": 2000, "runs": 5, "median_ms": 9.460865999926682, "min_ms": 9.303336000130003, "max_ms": 12.229686999944533}
+{"customers": 1000, "answers_identical": true}
+{"binary": "before", "customers": 2000, "orders": 4000, "runs": 5, "median_ms": 2242.2626699999455, "min_ms": 2155.3976780000994, "max_ms": 2791.701976000013}
+{"binary": "after", "customers": 2000, "orders": 4000, "runs": 5, "median_ms": 19.55305399997087, "min_ms": 18.724903000020277, "max_ms": 25.84489599985318}
+{"customers": 2000, "answers_identical": true}
+{"binary": "before", "customers": 5000, "orders": 10000, "runs": 5, "median_ms": 11691.526133000025, "min_ms": 11107.920814999943, "max_ms": 12037.076879000097}
+{"binary": "after", "customers": 5000, "orders": 10000, "runs": 5, "median_ms": 30.54677900013303, "min_ms": 29.116842000121324, "max_ms": 37.920552000059615}
+{"customers": 5000, "answers_identical": true}
+{"binary": "before", "customers": 10000, "orders": 20000, "runs": 4, "median_ms": 46526.52152799999, "min_ms": 45355.501460999905, "max_ms": 47655.17805399986}
+{"binary": "after", "customers": 10000, "orders": 20000, "runs": 5, "median_ms": 65.68886600007318, "min_ms": 63.135935999980575, "max_ms": 117.58090200009974}
+{"customers": 10000, "answers_identical": true}
+{"binary": "before", "customers": 20000, "orders": 40000, "runs": 1, "median_ms": 182992.97484299995, "min_ms": 182992.97484299995, "max_ms": 182992.97484299995}
+{"binary": "after", "customers": 20000, "orders": 40000, "runs": 5, "median_ms": 149.10967499986327, "min_ms": 144.3429070000093, "max_ms": 170.12822199990296}
+{"customers": 20000, "answers_identical": true}

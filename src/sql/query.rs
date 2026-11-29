@@ -367,6 +367,54 @@ fn equi_keys(e: &Expr, left: &[(String, String)], right: &[(String, String)], ou
     }
 }
 
+/// Equality conjuncts of an ON clause between an expression over left columns
+/// only and an expression over right columns only, such as
+/// `s.key = 'session:' || CAST(c.id AS TEXT)`. Column-to-column equalities are
+/// left to [`equi_keys`]. Expressions with subqueries, aggregates, columns of an
+/// enclosing query or ambiguous columns are never used. The whole condition is
+/// still evaluated on every candidate pair, so hashing only narrows the pairs
+/// that are tested and cannot change the result.
+fn expr_keys<'e>(e: &'e Expr, left: &[(String, String)], right: &[(String, String)], out: &mut Vec<(&'e Expr, &'e Expr)>) {
+    match e {
+        Expr::Bin(a, Op::And, b) => {
+            expr_keys(a, left, right, out);
+            expr_keys(b, left, right, out);
+        }
+        Expr::Bin(a, Op::Eq, b) => {
+            if matches!((&**a, &**b), (Expr::Col(..), Expr::Col(..))) {
+                return;
+            }
+            // Some(true): reads only left columns; Some(false): only right columns
+            let side = |x: &Expr| -> Option<bool> {
+                if has_subquery(x) || has_agg(x) {
+                    return None;
+                }
+                let mut cols = Vec::new();
+                columns_of(x, &mut cols);
+                let mut seen = None;
+                for (q, n) in cols {
+                    let here = match (find_col(left, q, n).ok()?, find_col(right, q, n).ok()?) {
+                        (Some(_), None) => true,
+                        (None, Some(_)) => false,
+                        _ => return None,
+                    };
+                    if seen.is_some_and(|s| s != here) {
+                        return None;
+                    }
+                    seen = Some(here);
+                }
+                seen
+            };
+            match (side(a), side(b)) {
+                (Some(true), Some(false)) => out.push((&**a, &**b)),
+                (Some(false), Some(true)) => out.push((&**b, &**a)),
+                _ => {}
+            }
+        }
+        _ => {}
+    }
+}
+
 struct Planner<'q, 'f> {
     q: &'q QCtx<'q>,
     outer: Option<&'q Env<'q>>,
@@ -521,6 +569,14 @@ impl<'q, 'f> Planner<'q, 'f> {
             Cond::Pool(list) => list.iter().for_each(|e| equi_keys(e, lscope, &rscope, &mut keys)),
             Cond::None => {}
         }
+        let mut ekeys: Vec<(&Expr, &Expr)> = Vec::new();
+        if keys.is_empty() {
+            match &cond {
+                Cond::On(e) => expr_keys(e, lscope, &rscope, &mut ekeys),
+                Cond::Pool(list) => list.iter().for_each(|e| expr_keys(e, lscope, &rscope, &mut ekeys)),
+                Cond::None => {}
+            }
+        }
         let filter_text = match &cond {
             Cond::None => None,
             Cond::On(e) => Some(show(e)),
@@ -617,7 +673,7 @@ impl<'q, 'f> Planner<'q, 'f> {
         };
         let label = if matches!(cond, Cond::None) || (filter_text.is_none() && keys.is_empty()) {
             format!("Nested Loop ({})", if kind == JoinKind::Inner { "cross" } else { kind_name(kind) })
-        } else if keys.is_empty() {
+        } else if keys.is_empty() && ekeys.is_empty() {
             format!("Nested Loop ({})", kind_name(kind))
         } else {
             format!("Hash Join ({})", kind_name(kind))
@@ -625,6 +681,11 @@ impl<'q, 'f> Planner<'q, 'f> {
         let run = q.begin(|| label, est_out, &[lnode, rnode]);
         if !keys.is_empty() {
             q.detail(run.id, || format!("Hash Cond: {}", key_text(&keys)));
+        } else if !ekeys.is_empty() {
+            q.detail(run.id, || {
+                let parts: Vec<String> = ekeys.iter().map(|(l, r)| format!("{} = {}", show(l), show(r))).collect();
+                format!("Hash Cond: {}", parts.join(" AND "))
+            });
         }
         if let Some(t) = &filter_text {
             q.detail(run.id, || format!("Join Filter: {t}"));
@@ -651,7 +712,40 @@ impl<'q, 'f> Planner<'q, 'f> {
             }
             Ok(())
         };
-        if keys.is_empty() {
+        if keys.is_empty() && !ekeys.is_empty() {
+            // Hash on the expression values. A row whose key expression fails
+            // to evaluate is never excluded: it stays a candidate for every
+            // probe, and the full condition decides, exactly as a nested loop would.
+            let key_of = |exprs: &mut dyn Iterator<Item = &Expr>, sc: &Scope, row: &[Value]| -> Option<Vec<u8>> {
+                let env = Env::new(q, sc, row, outer, level);
+                let vals: Vec<Value> = exprs.map(|x| eval(x, &env)).collect::<Result<_>>().ok()?;
+                Some(join_key(vals.iter()).unwrap_or_default())
+            };
+            let mut table: HashMap<Vec<u8>, Vec<usize>> = HashMap::new();
+            let mut always: Vec<usize> = Vec::new();
+            for (ri, r) in right.iter().enumerate() {
+                match key_of(&mut ekeys.iter().map(|(_, rx)| *rx), &rscope, r) {
+                    Some(k) => table.entry(k).or_default().push(ri),
+                    None => always.push(ri),
+                }
+            }
+            let empty = Vec::new();
+            for l in &left {
+                match key_of(&mut ekeys.iter().map(|(lx, _)| *lx), lscope, l) {
+                    Some(k) => {
+                        let hits = table.get(&k).unwrap_or(&empty);
+                        if always.is_empty() {
+                            probe_rows(l, &mut hits.iter().copied(), &mut tested)?;
+                        } else {
+                            let mut c: Vec<usize> = hits.iter().chain(&always).copied().collect();
+                            c.sort_unstable();
+                            probe_rows(l, &mut c.into_iter(), &mut tested)?;
+                        }
+                    }
+                    None => probe_rows(l, &mut (0..right.len()), &mut tested)?,
+                }
+            }
+        } else if keys.is_empty() {
             for l in &left {
                 probe_rows(l, &mut (0..right.len()), &mut tested)?;
             }

@@ -1,0 +1,7 @@
+{
+  "customers": 100000, "orders": 200000,
+  "note": "RSS after loading, in KiB. PostgreSQL RSS is the sum over all its processes and includes shared buffers they touched; its disk figure is pg_database_size of the one database (WAL excluded).",
+  "polydb": {"rss_kib": 73924, "rss_empty_kib": 3652, "data_dir_kib": 31420},
+  "postgres_all_processes": {"rss_kib": 97396, "database_kib": 46559},
+  "redis_sessions_only": {"rss_kib": 11584, "data_dir_kib": 1740}
+}
