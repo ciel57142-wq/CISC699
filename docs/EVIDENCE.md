@@ -6,6 +6,8 @@ This file indexes the evidence and records exactly which files the final clean r
 sha256sum -c docs/evidence/MANIFEST.sha256
 ```
 
+Every line should end in `OK`. The manifest covers every tracked file except itself and this repository's `.git/` directory. It was regenerated for the Week 13 final package (2026-11-29); the Hard Stop 5 manifest of 2026-11-11 is in commit `bba0263`.
+
 ## Evidence assets
 
 | Asset | Location | What it shows |
@@ -21,6 +23,9 @@ sha256sum -c docs/evidence/MANIFEST.sha256
 | Hardening tests | [`../tests/hardening.rs`](../tests/hardening.rs) | 24 failure-path tests: 5 regression tests for DEFECT-01, 1 for DEFECT-02 |
 | Audit record | [`AUDIT.md`](AUDIT.md) | what was found in the received package and what was changed |
 | Reproducibility record | [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md) | method, result, friction points, open items |
+| Rehearsal record | [`REHEARSAL.md`](REHEARSAL.md) | Week 13 rehearsal (29 Nov, before the final-evidence changes), package checklist, issues fixed, contingency plan |
+| AI usage log | [`AI_USAGE_LOG.md`](AI_USAGE_LOG.md) | what AI assistance produced and how it was checked |
+| CI history | GitHub Actions, workflow `ci` | every push builds, tests and smoke-tests; the `docker` job builds the image |
 
 ## Files changed and unchanged from the received package
 

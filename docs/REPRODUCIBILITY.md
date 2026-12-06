@@ -1,6 +1,6 @@
 # Reproducibility record
 
-What was run, in what environment, what went wrong along the way, and what is still unverified. The raw log is [`evidence/clean-run-2026-11-11.log`](evidence/clean-run-2026-11-11.log).
+What was run, in what environment, what went wrong along the way, and what is still unverified. The raw logs are [`evidence/clean-run-2026-11-11.log`](evidence/clean-run-2026-11-11.log) (Hard Stop 5) and [`evidence/clean-run-2026-11-29.log`](evidence/clean-run-2026-11-29.log) (Week 13 rehearsal).
 
 ## Method
 
@@ -34,6 +34,27 @@ Run of 2026-11-11 on Ubuntu 24.04.5, x86-64, 2 cores, 7.8 GB, Rust 1.97.0, Pytho
 Step 6 repeats the tests without optimisation because stack frames are several times larger there, which makes it the stricter check of the nesting limits.
 
 Durations are from the log of the final run and vary by a few seconds between runs.
+
+## Week 13 re-run (2026-11-29)
+
+Repeated for the final-package rehearsal on the merged `main` (commit `a9d8d09`) plus the fixes on branch `week13-rehearsal`. Same machine profile as above: Ubuntu 24.04.5, x86-64, 2 cores, 7.8 GB, Rust 1.97.0, Python 3.13.18.
+
+| Step | Result | Time |
+|---|---|---|
+| `bash scripts/clean_run.sh` (fresh copy: build, tests, smoke, drivers, unoptimised tests) | `RESULT: CLEAN RUN PASSED` | about 2 min |
+| Rust tests | 212 passed, 0 failed, 0 ignored, across 13 targets | about 50 s, mostly compiling |
+| Smoke test | identical to `smoke.expected` (64 lines) | under 1 s |
+| Driver check | 45 of 45 | 5 s |
+| `cargo bench --no-run`, `cargo run --example explain_demo` | build and run | under 1 s after build |
+| Live-demo commands from `WALKTHROUGH.md` (shell, transaction rollback, nesting-limit error, `serve.sh`, Redis write read back through PostgreSQL, restart keeps data) | all as scripted | |
+| GitHub Actions | last 8 runs green, latest on `main` 2026-11-23 | about 1 min each |
+| Docker image | not built: Docker Hub blocked by the network. Build steps replayed on the copied files instead (later built by CI; see O-1 below) | |
+
+**Defect found and fixed: the Dockerfile could not build.** It copied `src/` and `tests/` but not `benches/`, while `Cargo.toml` declares a `[[bench]]` target, so `cargo build` stopped at manifest parsing (`can't find perf bench at benches/perf.rs`). Introduced when the benchmark was added after Hard Stop 5. Fixed by copying `benches/` and `examples/`; the build, test and smoke steps then pass on exactly the copied files.
+
+**Documentation drift fixed.** Test counts (README, Makefile, walkthrough), line count (about 19,300, not 11,400 or 5,600), a reference to a nonexistent `tests/recovery.rs`, the claim that CI had never run, the LICENSE placeholder item, and a README limit ("no lock file") that the `LOCK` file had made false. The full list is in [REHEARSAL.md](REHEARSAL.md#6-issues-found-and-fixed).
+
+File names in the DEFECT-01 record below (`src/sql.rs`, `src/doc.rs`) are as they were on 2026-11-11; that code now lives under `src/sql/` and `src/doc/`.
 
 ## Friction points and fixes
 
