@@ -245,11 +245,10 @@ fn session(s: &mut TcpStream, db: &mut Database) -> io::Result<()> {
             return Ok(());
         }
         let len = i32::from_be_bytes([hdr[1], hdr[2], hdr[3], hdr[4]]) as usize;
-        if !(4..=256 << 20).contains(&len) {
+        if !(4..=crate::server::MAX_MESSAGE_BYTES).contains(&len) {
             return Ok(());
         }
-        let mut body = vec![0u8; len - 4];
-        s.read_exact(&mut body)?;
+        let body = crate::server::read_body(s, len - 4)?;
         let mut out = Vec::new();
         match hdr[0] {
             b'X' => return Ok(()),

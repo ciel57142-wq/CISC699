@@ -1,0 +1,54 @@
+{
+  "started": "2026-11-29T17:14:34+0100",
+  "python": "3.13.18",
+  "psycopg2": "2.9.13 (dt dec pq3 ext lo64)",
+  "redis_py": "8.1.0",
+  "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "args": {
+    "sizes": [
+      1000,
+      10000,
+      100000
+    ],
+    "reps": 5,
+    "ops": 400,
+    "reports": 5,
+    "clients": [
+      1,
+      4
+    ],
+    "systems": [
+      "polydb",
+      "polydb-memory",
+      "pg-jsonb",
+      "pg+redis"
+    ],
+    "polydb_port": 15433,
+    "polydb_memory_port": 15434,
+    "pg_port": 25432,
+    "redis_port": 26379,
+    "reset": "/tmp/polydb-compare/reset.sh",
+    "out": "docs/evidence/compare"
+  },
+  "seed": 699,
+  "effort": {
+    "polydb": {
+      "lines": 10,
+      "clients": 1,
+      "commits": 1,
+      "atomic": true
+    },
+    "pg-jsonb": {
+      "lines": 9,
+      "clients": 1,
+      "commits": 1,
+      "atomic": true
+    },
+    "pg+redis": {
+      "lines": 10,
+      "clients": 2,
+      "commits": 2,
+      "atomic": false
+    }
+  }
+}

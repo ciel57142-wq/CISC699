@@ -768,3 +768,65 @@ fn analyze_statement_and_statistics_lifecycle() {
     ok(&mut db, "CREATE TABLE t (id INT PRIMARY KEY, v INT)");
     assert!(plan(&mut db, "SELECT * FROM t").contains("t (not analyzed"));
 }
+
+// ------------------------------------------------- expression hash joins
+
+/// Joins whose ON clause equates an expression over one side with an
+/// expression over the other (for example the key of a `KV()` source and a
+/// string built from a table column) are answered by a hash join on the
+/// expression values. Each query is compared with the same query plus
+/// `OR FALSE`, which no planner rule can hash and so runs as a nested loop.
+#[test]
+fn expression_equi_joins_are_hashed_and_return_what_a_nested_loop_returns() {
+    let mut db = Database::in_memory();
+    ok(&mut db, "CREATE TABLE c (id INT PRIMARY KEY, code TEXT, n INT)");
+    for i in 1..=300 {
+        let code = if i % 7 == 0 { "NULL".to_string() } else if i % 11 == 0 { "'x7'".to_string() } else { format!("'{}'", i % 40) };
+        let n = if i % 13 == 0 { "NULL".to_string() } else { (i % 17).to_string() };
+        ok(&mut db, &format!("INSERT INTO c VALUES ({i}, {code}, {n})"));
+        if i % 3 == 0 {
+            ok(&mut db, &format!("SET s:{i} v{i}"));
+        }
+        if i % 2 == 0 {
+            ok(&mut db, &format!("db.o.insert({{_id: {i}, ref: '{}', amt: {}}})", i % 50, i % 9));
+        }
+    }
+    ok(&mut db, "SET s:abc not-a-number");
+
+    let queries = [
+        // KV key built from an INT column, inner and left
+        "SELECT c.id, s.value FROM c JOIN KV('s:') s ON s.key = 's:' || CAST(c.id AS TEXT)",
+        "SELECT c.id, s.value FROM c LEFT JOIN KV('s:') s ON s.key = 's:' || CAST(c.id AS TEXT)",
+        // expression on both sides, written reversed, with NULLs among the keys
+        "SELECT c.id, d.id FROM c JOIN c d ON d.n + 1 = c.n * 1 + 1",
+        "SELECT c.id, d.id FROM c LEFT JOIN c d ON CAST(d.id AS TEXT) = c.code",
+        // document field against a computed string, and two conjuncts
+        "SELECT c.id, o._id FROM c JOIN DOCUMENT(o) o ON o.ref = CAST(c.id % 50 AS TEXT) AND o.amt + 0 = c.n % 9",
+        // RIGHT and FULL joins keep the unmatched rows of the other side
+        "SELECT c.id, d.id FROM c RIGHT JOIN c d ON d.n * 2 = c.id",
+        "SELECT c.id, d.id FROM c FULL JOIN c d ON d.n * 2 = c.id",
+        // a key expression that fails for some rows (cannot cast 'abc'):
+        // those rows must neither be dropped nor make the query fail
+        "SELECT c.id, s.key FROM c LEFT JOIN KV('s:') s ON CAST(SUBSTR(s.key, 3) AS INT) = c.id",
+    ];
+    for sql in queries {
+        let reference = format!("{} OR FALSE", sql);
+        let got = db.execute(sql).map(|_| sorted(&mut db, sql));
+        let want = db.execute(&reference).map(|_| sorted(&mut db, &reference));
+        match (&got, &want) {
+            (Ok(g), Ok(w)) => assert_eq!(g, w, "{sql}"),
+            (Err(g), Err(w)) => assert_eq!(g.to_string(), w.to_string(), "{sql}"),
+            _ => panic!("{sql}: hashed {got:?} but nested loop {want:?}"),
+        }
+    }
+
+    let p = plan(&mut db, queries[0]);
+    assert!(p.contains("Hash Join (inner)"), "{p}");
+    let cond = line(&p, "Hash Cond:");
+    assert!(cond.contains("s.key") && cond.contains("CAST(c.id AS text)"), "{p}");
+    let p = plan(&mut db, &format!("{} OR FALSE", queries[0]));
+    assert!(p.contains("Nested Loop (inner)"), "{p}");
+    // a condition that mixes both sides inside one operand cannot be hashed
+    let p = plan(&mut db, "SELECT 1 FROM c JOIN c d ON c.id + d.id = 10");
+    assert!(p.contains("Nested Loop"), "{p}");
+}

@@ -569,8 +569,7 @@ fn session(s: &mut TcpStream, db: &mut Database) -> io::Result<()> {
         if !(16..=48_000_000).contains(&len) {
             return Ok(());
         }
-        let mut body = vec![0u8; len - 16];
-        s.read_exact(&mut body)?;
+        let body = crate::server::read_body(s, len - 16)?;
         reply_id = reply_id.wrapping_add(1);
         match opcode {
             // OP_MSG

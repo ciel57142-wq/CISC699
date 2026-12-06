@@ -645,3 +645,87 @@ fn acknowledged_writes_survive_killing_the_server() {
     drop(db);
     fs::remove_dir_all(&dir).unwrap();
 }
+
+// ------------------------------------------------------------ CWE-770
+
+/// Virtual memory of this process in KiB (Linux only).
+#[cfg(target_os = "linux")]
+fn vm_size_kib() -> u64 {
+    let status = fs::read_to_string("/proc/self/status").unwrap();
+    let line = status.lines().find(|l| l.starts_with("VmSize:")).unwrap();
+    line.split_whitespace().nth(1).unwrap().parse().unwrap()
+}
+
+/// Regression test for the large-message allocation defect (CWE-770, open
+/// observation O-9 at Hard Stop 5). Before the fix the Redis and PostgreSQL
+/// listeners allocated a buffer of the client-declared length (up to 512 MB and
+/// 256 MB) before reading any of it. Now every listener refuses lengths over
+/// `server::MAX_MESSAGE_BYTES` and grows the buffer only as bytes arrive.
+#[test]
+#[cfg(target_os = "linux")]
+fn declared_message_lengths_do_not_allocate_memory_up_front() {
+    let (_db, r) = start_all();
+    let (redis, pg, mongo) = (r.redis.unwrap(), r.postgres.unwrap(), r.mongo.unwrap());
+    let just_under = server::MAX_MESSAGE_BYTES - 1024;
+
+    // 1. Over the limit: refused, connection closed, server unaffected.
+    poke(redis, format!("*1\r\n${}\r\n", server::MAX_MESSAGE_BYTES + 1).as_bytes());
+    poke(redis, b"*1\r\n$536870000\r\n"); // the old 512 MB ceiling
+    let mut pg_big = pg_startup();
+    pg_big.push(b'Q');
+    pg_big.extend_from_slice(&((server::MAX_MESSAGE_BYTES + 5) as i32).to_be_bytes());
+    poke(pg, &pg_big);
+
+    // 2. Under the limit but never sent. Each round opens 24 idle connections
+    //    that declare a message and send nothing more. The control round declares
+    //    100 bytes; the test round ~64 MiB. Thread stacks and allocator arenas
+    //    cost the same in both, so only up-front buffers show in the difference:
+    //    ~1.5 GiB before the fix, near zero after it.
+    let idle_round = |declared: usize| -> u64 {
+        let before = vm_size_kib();
+        let mut held = Vec::new();
+        for i in 0..24 {
+            let mut s = TcpStream::connect(match i % 3 { 0 => redis, 1 => pg, _ => mongo }).unwrap();
+            let header: Vec<u8> = match i % 3 {
+                0 => format!("*1\r\n${declared}\r\n").into_bytes(),
+                1 => {
+                    let mut b = pg_startup();
+                    b.push(b'Q');
+                    b.extend_from_slice(&(declared as i32).to_be_bytes());
+                    b
+                }
+                _ => {
+                    let mut b = (declared as i32).to_le_bytes().to_vec();
+                    b.extend_from_slice(&[1, 0, 0, 0, 0, 0, 0, 0, 0xdd, 0x07, 0, 0]);
+                    b
+                }
+            };
+            s.write_all(&header).unwrap();
+            held.push(s);
+        }
+        std::thread::sleep(Duration::from_millis(500)); // let every handler reach its read
+        let grown = vm_size_kib().saturating_sub(before);
+        drop(held);
+        std::thread::sleep(Duration::from_millis(300)); // let the handlers exit
+        grown
+    };
+    let control_kib = idle_round(100);
+    let oversized_kib = idle_round(just_under);
+    let excess_mib = oversized_kib.saturating_sub(control_kib) / 1024;
+    assert!(excess_mib < 256, "24 idle ~64 MiB messages cost {excess_mib} MiB more address space than 24 idle 100-byte ones");
+
+    // 3. The server still answers on every port.
+    assert_eq!(ask(r.native.unwrap(), "SET after_cwe770 ok").get("ok"), Some(&Value::Bool(true)));
+    for addr in [redis, pg, mongo] {
+        TcpStream::connect(addr).unwrap_or_else(|e| panic!("{addr} stopped accepting: {e}"));
+    }
+}
+
+/// A minimal PostgreSQL v3 startup message (user "t").
+fn pg_startup() -> Vec<u8> {
+    let params = b"user\0t\0\0";
+    let mut b = ((8 + params.len()) as i32).to_be_bytes().to_vec();
+    b.extend_from_slice(&196608i32.to_be_bytes());
+    b.extend_from_slice(params);
+    b
+}

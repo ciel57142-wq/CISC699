@@ -62,7 +62,7 @@ Audit of the package as received on 2026-11-11 (`polydb.zip`, 18 files), against
 | "about 5,500 lines" | `wc -l src/*.rs` | correct (5,465 as received; 5,599 after the DEFECT-01 fix) |
 | "No dependencies" | `Cargo.toml`, `Cargo.lock` | correct |
 | "Nothing acknowledged is lost on a crash" | new test kills the server process and reopens the directory | holds for process kill; power loss not testable here |
-| "a client cannot exhaust memory" (comment in `server.rs`, native port cap of 64 MB) | read the other listeners | native port only; Redis and PostgreSQL allow 512 MB and 256 MB declared lengths (open item) |
+| "a client cannot exhaust memory" (comment in `server.rs`, native port cap of 64 MB) | read the other listeners | native port only; Redis and PostgreSQL allowed 512 MB and 256 MB declared lengths; fixed 29 Nov 2026 as DEFECT-02 (64 MiB cap, incremental reads) |
 
 ## Not changed, by decision
 
